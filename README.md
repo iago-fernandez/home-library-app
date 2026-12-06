@@ -1,57 +1,60 @@
 # Home Library App
 
-A highly optimized, multi-lingual Single Page Application (SPA) designed as the frontend interface for the Home Library infrastructure. Built with **SvelteKit** and **TypeScript**, and statically served via an ultra-lightweight **Nginx** Alpine container.
+Static Single Page Application (SPA) frontend for the Home Library platform, built with SvelteKit, TypeScript, and Vite, and served via Nginx in Docker.
 
-## Architectural Overview
+[![Status](https://img.shields.io/badge/status-stable-green?style=flat-square)](https://github.com/iago-fernandez/home-library-app/releases)
+[![Framework](https://img.shields.io/badge/framework-SvelteKit-ff3e00?style=flat-square)](https://kit.svelte.dev/)
+[![Language](https://img.shields.io/badge/language-TypeScript-3178c6?style=flat-square)](https://www.typescriptlang.org/)
+[![License](https://img.shields.io/badge/license-MIT-orange?style=flat-square)](LICENSE)
 
-This frontend prioritizes blazing-fast performance, real-time feedback, and accessibility, completely decoupled from the backend logic:
+## Architecture
 
-* **SvelteKit (Static Adapter):** The application is strictly compiled ahead-of-time into static HTML, CSS, and JS. There is no Node.js runtime process required in production, completely eliminating server-side rendering overhead.
-* **Global State Management:** Leverages Svelte stores to securely manage JWT authentication tokens and maintain real-time UI synchronization across components.
-* **Internationalization (i18n):** Implements a robust, fully typed custom localization engine, currently supporting English (`en`) and Spanish (`es`).
-* **Intelligent Autofill:** Integrates a proxy architecture to scan barcodes or parse ISBN/OCLC numbers, dynamically populating form fields by pulling from external providers (Open Library).
+* **Static SPA Build:** Compiled ahead of time with `@sveltejs/adapter-static` into static HTML, CSS, and JavaScript, requiring no Node.js runtime in production.
+* **Progressive Web App (PWA):** Configured with `@vite-pwa/sveltekit` for installability and offline static asset caching.
+* **State Management:** Uses Svelte stores for JWT session state, active library selection, and synchronized UI updates.
+* **Internationalization (i18n):** Typed English (`en`) and Spanish (`es`) dictionaries covering all views, forms, and localized export filenames.
+* **Metadata Lookup and Scanning:** Integrates camera barcode scanning (`html5-qrcode`) and backend metadata proxy calls to pre-fill book entries from ISBN or OCLC identifiers.
 
 ## Deployment Topology
 
-The application is deployed using a highly efficient multi-stage Docker build process:
+The application is built and served via a multi-stage Docker pipeline:
 
-1. **Build Stage (`node:20-alpine`):** Ingests the source code, resolves dependencies via `npm ci`, and executes `npm run build` using the `@sveltejs/adapter-static` plugin.
-2. **Runtime Stage (`nginx:alpine`):** A pristine Nginx layer that copies only the finalized `/build` output. The `nginx.conf` is optimized for SPA routing (fallback to `index.html`) and serves the assets utilizing the high-performance `epoll` event mechanism.
+1. **Build Stage (`node:20-alpine`):** Installs locked dependencies with `npm ci` and runs `npm run build` via `@sveltejs/adapter-static`.
+2. **Runtime Stage (`nginx:alpine`):** Copies only the compiled static assets and serves them through `nginx.conf` with SPA fallback routing to `index.html`.
 
-This architecture ensures the final Docker image footprint is strictly limited to static assets and a web server, resulting in negligible memory consumption on the homelab host.
-
-## Development Environment
+## Local Development
 
 ### Prerequisites
-* Node.js (v20+)
+* Node.js 20+ (22 LTS recommended)
 * npm
 
-### Local Initialization
+### Setup
 
-1. Clone the repository and install dependencies:
-   ```bash
-   git clone https://github.com/iago-fernandez/home-library-app.git
-   cd home-library-app
-   npm install
-   ```
+```bash
+git clone https://github.com/iago-fernandez/home-library-app.git
+cd home-library-app
+cp .env.example .env
+npm ci
+npm run dev
+```
 
-2. Configure local proxying:
-   The `vite.config.js` is set up to automatically proxy `/api` and `/auth` requests to the remote backend (`http://homelibrary.lan`). Ensure your network or WireGuard VPN can resolve this host, or temporarily update the Vite proxy target for local API testing.
+Adjust `VITE_API_URL` and `VITE_AUTH_URL` in `.env` (see `.env.example`) to point to your local or remote backend instance.
 
-3. Launch the development server:
-   ```bash
-   npm run dev
-   ```
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Start the local Vite development server. |
+| `npm run check` | Run `svelte-kit sync` and TypeScript/Svelte typechecking (`svelte-check`). |
+| `npm run build` | Compile the production static SPA into `./build/`. |
+| `npm run preview` | Preview the compiled production build locally. |
 
 ## Key Components
 
-* **API Client (`src/lib/api/client.ts`):** A robust fetch wrapper that automatically handles JWT injection, dynamic URL construction for relative routing (`/api/*`), and HTTP error parsing.
-* **Form Engine:** Advanced input abstractions (`ChipInput`, `AutoExpandTextarea`, `BarcodeScannerModal`) engineered for high-density data entry.
-* **Bulk Processing:** The architecture supports multi-selection grids and batch editing mechanisms, allowing users to modify or delete hundreds of entries simultaneously.
+* **API Client (`src/lib/api/client.ts`):** Typed `fetch` wrapper handling JWT headers, relative `/api/*` routing, and structured error handling.
+* **DataGrid and Forms:** Dual-container scrollable DataGrid with inline editing, bulk selection, and unified form sections (`CollapsibleFieldset`, `ChipInput`, `BarcodeScannerModal`).
 
 ## Contributing
 
-Contributions must strictly adhere to SvelteKit best practices and maintain the architectural purity of a Static SPA. Please review the [CONTRIBUTING.md](CONTRIBUTING.md) file for branching strategies, semantic versioning, and Conventional Commits guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching conventions, semantic versioning, and Conventional Commits guidelines.
 
 ## License
 
