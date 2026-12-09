@@ -716,10 +716,6 @@
           <!-- svelte-ignore a11y-no-static-element-interactions -->
           <div class="panel-resizer hidden-mobile" on:mousedown={startPanelResize} on:touchstart={startPanelResize}></div>
       {/if}
-      <div class="drawer-header hidden-desktop">
-        <span>{activePanel === 'addBook' ? $t.menu.addBook : activePanel === 'editBook' ? $t.menu.editBook : activePanel === 'filter' ? $t.menu.advancedFilter : activePanel === 'batchEdit' ? $t.menu.editBooks : ''}</span>
-        <button class="drawer-close-btn" on:click={() => activePanel = 'actions'}><X size={20} /></button>
-      </div>
 
       {#if activePanel === 'actions'}
         <div class="toolbar">
@@ -917,8 +913,7 @@
   .app-container {
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
+    height: var(--viewport-height);
     overflow-x: hidden;
   }
 
@@ -936,7 +931,7 @@
     align-items: center;
     padding: 0 16px;
     flex-shrink: 0;
-    z-index: 2000;
+    z-index: 1200;
   }
 
   .menu-bar {
@@ -1413,10 +1408,19 @@
     color: var(--text-main);
   }
 
+  .filter-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
   .filter-rules-container {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
 
   .filter-rule {
@@ -1626,10 +1630,9 @@
     top: 0;
     left: 0;
     width: 100vw;
-    height: 100vh;
-    height: 100dvh;
+    height: var(--viewport-height);
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 99; /* Below side-panel (100) */
+    z-index: 1500;
   }
 
   /* Utility Classes for Responsive Visibility */
@@ -1699,9 +1702,8 @@
       right: -100%; /* Hidden by default off-screen */
       width: 100vw !important; /* Full screen */
       max-width: 100vw !important;
-      height: 100vh;
-      height: 100dvh;
-      z-index: 100;
+      height: var(--viewport-height);
+      z-index: 1600;
       transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
       display: flex;
@@ -1713,28 +1715,20 @@
       right: 0; /* Slide in */
     }
 
-    /* Drawer Header */
-    .drawer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px;
-      border-bottom: 1px solid var(--border-color);
-      font-weight: 500;
-      font-size: 16px;
-      color: var(--text-main);
+    .side-panel .panel-content {
+      flex: 1;
+      min-height: 0;
+      padding: max(16px, env(safe-area-inset-top)) 16px 0 16px;
     }
 
-    .drawer-close-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px;
-      border-radius: 4px;
+    .panel-header {
+      flex-shrink: 0;
+      margin-bottom: 16px;
+    }
+
+    .filter-rules-container {
+      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      -webkit-overflow-scrolling: touch;
     }
     
     /* Hide toolbar mode completely on mobile to rely on FAB */
