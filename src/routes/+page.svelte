@@ -918,6 +918,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     overflow-x: hidden;
   }
 
@@ -1606,7 +1607,7 @@
   .hamburger-btn {
     background: transparent;
     border: none;
-    color: var(--text-color);
+    color: #F8FAFC;
     padding: 8px;
     cursor: pointer;
     display: flex;
@@ -1617,7 +1618,7 @@
   }
   
   .hamburger-btn:hover {
-    background-color: var(--surface-color);
+    background-color: rgba(255, 255, 255, 0.1);
   }
 
   .drawer-backdrop {
@@ -1626,6 +1627,7 @@
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background-color: rgba(0, 0, 0, 0.5);
     z-index: 99; /* Below side-panel (100) */
   }
@@ -1698,6 +1700,7 @@
       width: 100vw !important; /* Full screen */
       max-width: 100vw !important;
       height: 100vh;
+      height: 100dvh;
       z-index: 100;
       transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
@@ -1719,7 +1722,7 @@
       border-bottom: 1px solid var(--border-color);
       font-weight: 500;
       font-size: 16px;
-      color: var(--text-color);
+      color: var(--text-main);
     }
 
     .drawer-close-btn {
