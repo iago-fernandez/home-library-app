@@ -17,7 +17,7 @@
   import { libraryStore } from '$lib/stores/library';
   import { dialogStore } from '$lib/stores/dialog';
   import type { CreateBookPayload } from '$lib/types/book';
-  import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu } from 'lucide-svelte';
+  import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from 'lucide-svelte';
 
   let activePanel: 'actions' | 'addBook' | 'editBook' | 'filter' | 'batchEdit' = 'actions';
   let showExportModal = false;
@@ -191,7 +191,7 @@
     // Do not process clicks on elements that were immediately removed from DOM (e.g. closing modals)
     if (!document.contains(target)) return;
 
-    if (!target.closest('.menu-container')) {
+    if (!target.closest('.menu-container') && !target.closest('.mobile-menu-panel') && !target.closest('.mobile-menu-btn')) {
       closeMenus();
     }
     
@@ -328,7 +328,7 @@
       e.stopPropagation();
       $zoomLevel = 100;
     } else if (e.key === 'Escape') {
-        if (openMenu) { closeMenus(); return; }
+        if (openMenu || mobileNavOpen) { closeMenus(); return; }
         if (showExportModal || showSettingsModal) { showExportModal = false; showSettingsModal = false; return; }
         if ($localSearchActive) { bookStore.toggleLocalSearch(); return; }
         if (activePanel !== 'actions') { handleFormCancel(); return; }
@@ -501,6 +501,8 @@
     return text;
   }
 
+  $: activeFilterCount = activeFilters.filter(r => String(r.value).trim() !== '').length;
+
   function formatShortcut(key: string | undefined): string {
     if (!key) return '';
     return key.replace(/ctrl/i, 'Ctrl').replace(/alt/i, 'Alt').replace(/shift/i, 'Shift').toUpperCase();
@@ -511,10 +513,7 @@
 
 <div class="app-container">
   <header class="top-bar" style="background-color: var(--topbar-bg);">
-    <button class="hamburger-btn hidden-desktop" on:click|stopPropagation={() => mobileNavOpen = !mobileNavOpen} aria-label="Toggle Menu">
-      <Menu size={20} />
-    </button>
-    <nav class="menu-bar" class:hidden-mobile={!mobileNavOpen} class:mobile-nav-open={mobileNavOpen}>
+    <nav class="menu-bar hidden-mobile">
       <div class="menu-container">
         <button class="menu-btn" class:active={openMenu === 'File'} on:click={() => toggleMenu('File')}>{$t.menu.file}</button>
         {#if openMenu === 'File'}
@@ -643,8 +642,8 @@
         {/if}
       </div>
     </nav>
-    <div style="flex-grow: 1;"></div>
-    <div class="library-switcher" style="display:flex; align-items:center; padding-right: 4px; gap: 8px;">
+    <div class="top-bar-spacer hidden-mobile"></div>
+    <div class="library-switcher">
         {#if $libraryStore.libraries.length > 0}
             <DropdownSelect 
                 options={$libraryStore.libraries.map(l => ({ value: l.id, label: l.name }))}
@@ -655,10 +654,110 @@
                 align="right"
             />
         {/if}
-        <button class="icon-btn" title={$t.libraryManager.manageLibraries} on:click={() => showLibraryManager = true} style="background: transparent; border: none; cursor: pointer; color: var(--text-muted); display:flex; padding: 4px; border-radius:4px;">
+        <button class="icon-btn library-manage-btn hidden-mobile" title={$t.libraryManager.manageLibraries} on:click={() => showLibraryManager = true}>
             <Settings size={18} />
         </button>
     </div>
+
+    <div class="mobile-top-actions hidden-desktop">
+      <div class="mobile-view-toggle" role="group" aria-label={$t.menu.view}>
+        <button
+          type="button"
+          class="mobile-top-btn"
+          class:active={$activeViewStore === 'table'}
+          on:click={() => $activeViewStore = 'table'}
+          title={$t.actions.tableView}
+          aria-label={$t.actions.tableView}
+        >
+          <Table size={17} />
+        </button>
+        <button
+          type="button"
+          class="mobile-top-btn"
+          class:active={$activeViewStore === 'mosaic'}
+          on:click={() => $activeViewStore = 'mosaic'}
+          title={$t.actions.mosaicView}
+          aria-label={$t.actions.mosaicView}
+        >
+          <LayoutGrid size={17} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="mobile-top-btn"
+        class:active={$localSearchActive}
+        on:click={bookStore.toggleLocalSearch}
+        title={$t.menu.findInView}
+        aria-label={$t.menu.findInView}
+      >
+        <Search size={18} />
+      </button>
+
+      <button
+        type="button"
+        class="mobile-top-btn"
+        class:active={activeFilterCount > 0 || activePanel === 'filter'}
+        on:click={handleFilterClick}
+        title={$t.menu.advancedFilter}
+        aria-label={$t.menu.advancedFilter}
+      >
+        <Filter size={18} />
+        {#if activeFilterCount > 0}
+          <span class="mobile-filter-badge">{activeFilterCount}</span>
+        {/if}
+      </button>
+
+      <button
+        type="button"
+        class="mobile-top-btn mobile-menu-btn"
+        class:active={mobileNavOpen}
+        on:click|stopPropagation={() => mobileNavOpen = !mobileNavOpen}
+        aria-label="Toggle Menu"
+        aria-expanded={mobileNavOpen}
+      >
+        {#if mobileNavOpen}
+          <X size={19} />
+        {:else}
+          <Menu size={19} />
+        {/if}
+      </button>
+    </div>
+
+    {#if mobileNavOpen}
+      <div class="mobile-menu-panel hidden-desktop" role="menu">
+        <button type="button" class="mobile-menu-item" class:active={$multiSelectMode} on:click={() => { bookStore.toggleMultiSelectMode(); closeMenus(); }}>
+          <CheckSquare size={17} />
+          <span>{$multiSelectMode ? $t.menu.exitMultiSelect : $t.menu.enterMultiSelect}</span>
+        </button>
+        <button type="button" class="mobile-menu-item" on:click={() => { bookStore.loadBooks(); closeMenus(); }}>
+          <RotateCcw size={17} />
+          <span>{$t.common.refresh}</span>
+        </button>
+        <button type="button" class="mobile-menu-item" on:click={() => { showExportModal = true; closeMenus(); }}>
+          <Download size={17} />
+          <span>{$t.menu.exportCsv}</span>
+        </button>
+        <button type="button" class="mobile-menu-item" on:click={() => { showLibraryManager = true; closeMenus(); }}>
+          <Library size={17} />
+          <span>{$t.libraryManager.manageLibraries}</span>
+        </button>
+        <div class="mobile-menu-divider"></div>
+        <button type="button" class="mobile-menu-item" on:click={() => { settingsTab = 'preferences'; showSettingsModal = true; closeMenus(); }}>
+          <Settings size={17} />
+          <span>{$t.menu.settings}</span>
+        </button>
+        <button type="button" class="mobile-menu-item" on:click={() => { showUserGuideModal = true; closeMenus(); }}>
+          <BookOpen size={17} />
+          <span>{$t.menu.userGuide}</span>
+        </button>
+        <div class="mobile-menu-divider"></div>
+        <button type="button" class="mobile-menu-item danger" on:click={() => { apiClient.logout(); closeMenus(); }}>
+          <LogOut size={17} />
+          <span>{$t.menu.exit}</span>
+        </button>
+      </div>
+    {/if}
   </header>
 
   <main class="workspace" class:animating-panel={isPanelAnimating}>
@@ -672,7 +771,7 @@
           {/if}
         </div>
 
-        {#if activeFilters.filter(r => String(r.value).trim() !== '').length > 0}
+        {#if activeFilterCount > 0}
           <div class="active-filters-bar">
             <span class="active-filters-label">{$t.filters.activeFilters} {matchType === 'OR' ? $t.filters.any : $t.filters.all}:</span>
             <div class="filter-chips">
@@ -696,9 +795,11 @@
           </div>
         {/if}
         
-        <button class="fab hidden-desktop" on:click={() => activePanel = 'addBook'} aria-label="Add Book">
-          <Plus size={24} strokeWidth={2} />
-        </button>
+        {#if activePanel === 'actions'}
+          <button class="fab hidden-desktop" on:click={() => activePanel = 'addBook'} aria-label={$t.actions.addBook}>
+            <Plus size={24} strokeWidth={2} />
+          </button>
+        {/if}
       </div>
       <div class="status-bar-count">
         {$bookStoreTotal === 1 ? $t.common.showingBooksSingular : $t.common.showingBooksPlural($bookStoreTotal)}
@@ -762,7 +863,7 @@
             <button class="icon-btn" title={$t.menu.findInView} class:active={$localSearchActive} on:click={bookStore.toggleLocalSearch}>
               <Search size={20} strokeWidth={1.5} />
             </button>
-            <button class="icon-btn" title={$t.menu.advancedFilter} class:active={activeFilters.filter(r => String(r.value).trim() !== '').length > 0} on:click={handleFilterClick}>
+            <button class="icon-btn" title={$t.menu.advancedFilter} class:active={activeFilterCount > 0} on:click={handleFilterClick}>
               <Filter size={20} strokeWidth={1.5} />
             </button>
 
@@ -924,6 +1025,7 @@
   }
 
   .top-bar {
+    position: relative;
     height: 48px;
     background-color: var(--topbar-bg, #334155);
     border-bottom: 1px solid var(--topbar-border, #1E293B);
@@ -932,6 +1034,27 @@
     padding: 0 16px;
     flex-shrink: 0;
     z-index: 1200;
+  }
+
+  .top-bar-spacer {
+    flex-grow: 1;
+  }
+
+  .library-switcher {
+    display: flex;
+    align-items: center;
+    padding-right: 4px;
+    gap: 8px;
+  }
+
+  .library-manage-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    display: flex;
+    padding: 4px;
+    border-radius: 4px;
   }
 
   .menu-bar {
@@ -1607,22 +1730,126 @@
     border-color: rgba(255, 255, 255, 0.5) !important;
   }
 
-  /* --- Mobile App Shell (Drawer & Topbar) --- */
-  .hamburger-btn {
+  .mobile-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .mobile-view-toggle {
+    display: flex;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .mobile-top-btn {
+    position: relative;
     background: transparent;
     border: none;
-    color: #F8FAFC;
-    padding: 8px;
+    color: rgba(248, 250, 252, 0.85);
+    width: 34px;
+    height: 34px;
+    padding: 0;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    margin-right: 8px;
+    border-radius: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
   }
-  
-  .hamburger-btn:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+
+  .mobile-view-toggle .mobile-top-btn {
+    width: 30px;
+    height: 28px;
+  }
+
+  .mobile-top-btn:hover,
+  .mobile-top-btn:active {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+
+  .mobile-top-btn.active {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .mobile-filter-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: var(--primary-color);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 15px;
+    text-align: center;
+    box-shadow: 0 0 0 1.5px var(--topbar-bg, #334155);
+  }
+
+  .mobile-menu-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background-color: var(--panel-bg);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(var(--viewport-height) - 56px);
+    overflow-y: auto;
+    z-index: 1201;
+    animation: fadeIn 0.15s ease-out;
+  }
+
+  .mobile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-main);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .mobile-menu-item:hover,
+  .mobile-menu-item:active {
+    background-color: var(--bg-color);
+  }
+
+  .mobile-menu-item.active {
+    background-color: var(--secondary-color);
+    color: var(--primary-color);
+  }
+
+  .mobile-menu-item.danger {
+    color: var(--danger-color);
+  }
+
+  .mobile-menu-divider {
+    height: 1px;
+    background-color: var(--border-color);
+    margin: 4px 8px;
   }
 
   .drawer-backdrop {
@@ -1635,7 +1862,6 @@
     z-index: 1500;
   }
 
-  /* Utility Classes for Responsive Visibility */
   @media (min-width: 769px) {
     .hidden-desktop {
       display: none !important;
@@ -1647,60 +1873,58 @@
       display: none !important;
     }
 
-    .mobile-nav-open {
-      position: absolute;
-      top: 48px;
+    .top-bar {
+      height: auto;
+      min-height: calc(48px + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    .library-switcher {
+      flex: 1;
+      min-width: 0;
+      padding-right: 0;
+      gap: 0;
+    }
+
+    :global(.library-dropdown) {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    :global(.library-dropdown .select-button) {
+      height: 34px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+
+    :global(.library-dropdown .select-dropdown) {
       left: 0;
-      width: 100%;
-      background-color: var(--topbar-bg);
-      flex-direction: column;
-      align-items: stretch;
-      padding: 8px 16px 16px 16px;
-      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
-      z-index: 100;
-      gap: 4px;
-      border-bottom: 1px solid var(--border-color);
+      right: auto;
+      max-width: calc(100vw - 16px);
     }
 
-    .mobile-nav-open .menu-btn {
-      width: 100%;
+    .grid-wrapper {
+      margin: 8px 8px 4px 8px;
+    }
+
+    .status-bar-count {
       text-align: left;
-      padding: 12px 16px;
-      font-size: 15px;
-      border-radius: 8px;
+      padding: 4px 12px max(10px, env(safe-area-inset-bottom)) 12px;
     }
 
-    .mobile-nav-open .dropdown-menu {
-      position: static;
-      width: 100%;
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
-      border: none;
-      background-color: rgba(0,0,0,0.15);
-      margin-top: 4px;
-      margin-bottom: 4px;
-      padding: 8px;
-    }
-    
-    .mobile-nav-open .dropdown-item {
-      padding: 12px 16px;
-      font-size: 14px;
-      color: #F8FAFC;
+    .fab {
+      bottom: calc(36px + env(safe-area-inset-bottom));
+      right: 16px;
+      width: 52px;
+      height: 52px;
     }
 
-    .mobile-nav-open .dropdown-item:hover {
-      background-color: rgba(255,255,255,0.1);
-    }
-
-    .mobile-nav-open .menu-divider {
-      background-color: rgba(255,255,255,0.1) !important;
-    }
-
-    /* Transform Sidebar into an Off-canvas Drawer / Full Screen overlay on mobile */
     .side-panel {
       position: fixed;
       top: 0;
-      right: -100%; /* Hidden by default off-screen */
-      width: 100vw !important; /* Full screen */
+      right: -100%;
+      width: 100vw !important;
       max-width: 100vw !important;
       height: var(--viewport-height);
       z-index: 1600;
@@ -1708,11 +1932,11 @@
       box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
       display: flex;
       flex-direction: column;
-      background-color: var(--panel-bg); /* Ensure it has background */
+      background-color: var(--panel-bg);
     }
 
     .side-panel.drawer-open {
-      right: 0; /* Slide in */
+      right: 0;
     }
 
     .side-panel .panel-content {
@@ -1730,15 +1954,9 @@
       padding-bottom: max(24px, env(safe-area-inset-bottom));
       -webkit-overflow-scrolling: touch;
     }
-    
-    /* Hide toolbar mode completely on mobile to rely on FAB */
+
     .side-panel.toolbar-mode {
       display: none !important;
-    }
-
-    /* Top bar adjustments for mobile */
-    .top-bar {
-      padding: 0 16px;
     }
   }
 </style>
