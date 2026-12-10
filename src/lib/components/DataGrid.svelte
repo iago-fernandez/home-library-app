@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Settings2 } from 'lucide-svelte';
+    import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
     import { bookStore } from '$lib/stores/book';
     import { t, locale } from '$lib/i18n';
     import { activeColumns, availableColumns, zoomLevel, activeDateFormat } from '$lib/stores/preferences';
@@ -24,6 +24,8 @@
     const selectedIds = bookStore.selectedIds;
     const localSearchActive = bookStore.localSearchActive;
     const multiSelectMode = bookStore.multiSelectMode;
+    const sortConfig = bookStore.sortConfig;
+    const orderConfig = bookStore.orderConfig;
     const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
     
@@ -40,6 +42,7 @@
     let sorting: SortingState = [];
     let columnSizing: Record<string, number> = {};
     let isMounted = false;
+    let isMobile = false;
 
     let editingCellId: string | null = null;
     let editValue: any = '';
@@ -273,12 +276,42 @@
     $: virtualizerOptions = {
         count: $totalBooks,
         getScrollElement: () => scrollContainer,
-        estimateSize: () => 44,
-        overscan: 40,
+        estimateSize: () => (isMobile ? 76 : 44),
+        overscan: isMobile ? 15 : 40,
     };
 
     $: virtualizer = createVirtualizer(virtualizerOptions);
     $: virtualItems = $virtualizer.getVirtualItems();
+
+    $: mobileSortOptions = [
+        { value: 'none', label: $t.grid.defaultSort || '-' },
+        ...$activeColumns.map(id => {
+            const colDef = availableColumns.find(c => c.id === id);
+            return {
+                value: id,
+                label: ($t.grid as Record<string, string>)['col_' + id] || (colDef ? colDef.label : id)
+            };
+        })
+    ];
+
+    let mobileSortField = 'none';
+    let mobileSortOrder: 'asc' | 'desc' = 'asc';
+    $: mobileSortField = $sortConfig || 'none';
+    $: mobileSortOrder = ($orderConfig as 'asc' | 'desc') || 'asc';
+
+    function toggleMobileSortOrder() {
+        const nextOrder = mobileSortOrder === 'asc' ? 'desc' : 'asc';
+        bookStore.applySort(mobileSortField === 'none' ? undefined : mobileSortField, nextOrder);
+    }
+
+    function getMobileMetadata(book: any): string {
+        return $activeColumns
+            .filter(id => id !== 'title' && id !== 'authors' && id !== 'cover_url')
+            .map(id => getCellData(book, id))
+            .filter(Boolean)
+            .slice(0, 3)
+            .join(' · ');
+    }
 
     // Background sync fetches everything. No need for infinite scroll.
 
@@ -305,6 +338,15 @@
 
     onMount(() => {
         isMounted = true;
+        const mediaQuery = window.matchMedia('(max-width: 768px)');
+        const updateMobile = () => {
+            isMobile = mediaQuery.matches;
+        };
+        updateMobile();
+        mediaQuery.addEventListener('change', updateMobile);
+        return () => {
+            mediaQuery.removeEventListener('change', updateMobile);
+        };
     });
 
     function toggleLocalSearch() { bookStore.toggleLocalSearch(); }
@@ -387,7 +429,7 @@
 
     function handleEmptySpaceClick(e: MouseEvent) {
         const target = e.target as HTMLElement;
-        if (target.classList.contains('scroll-container') || target.classList.contains('grid-table-inner') || target.classList.contains('virtual-inner')) {
+        if (target.classList.contains('scroll-container') || target.classList.contains('grid-table-inner') || target.classList.contains('mobile-list-inner') || target.classList.contains('virtual-inner')) {
             bookStore.clearSelection();
         }
     }
@@ -418,14 +460,15 @@
     }
 </script>
 
-<div class="table-wrapper" style="zoom: {$zoomLevel / 100}">
-    <div class="column-menu-wrapper" style="position: absolute; right: 0; top: 0; height: 40px; z-index: 50; background: var(--bg-color); border-left: 1px solid var(--border-color); display: flex; align-items: center; box-shadow: none; box-sizing: border-box;">
-        <button class="icon-btn-small" on:click={() => dispatch('openSettings', 'workspace')} style="height: 100%; padding: 0 12px; border-radius: 0; display: flex; align-items: center; justify-content: center; background: transparent; border: none; cursor: pointer; color: var(--text-muted); box-shadow: none;" title="{$t.menu.settings}">
-            <Settings2 size={16} />
-        </button>
-    </div>
+<div class="table-wrapper" style={isMobile ? '' : `zoom: ${$zoomLevel / 100}`}>
+    {#if !isMobile}
+        <div class="column-menu-wrapper" style="position: absolute; right: 0; top: 0; height: 40px; z-index: 50; background: var(--bg-color); border-left: 1px solid var(--border-color); display: flex; align-items: center; box-shadow: none; box-sizing: border-box;">
+            <button class="icon-btn-small" on:click={() => dispatch('openSettings', 'workspace')} style="height: 100%; padding: 0 12px; border-radius: 0; display: flex; align-items: center; justify-content: center; background: transparent; border: none; cursor: pointer; color: var(--text-muted); box-shadow: none;" title="{$t.menu.settings}">
+                <Settings2 size={16} />
+            </button>
+        </div>
 
-    <div bind:this={headerContainer} class="grid-header-container">
+        <div bind:this={headerContainer} class="grid-header-container">
         <div class="grid-table-inner" style="min-width: 100%; width: {$table.getTotalSize()}px; padding-right: 36px; box-sizing: content-box;">
             <div class="grid-header">
                 {#each $table.getHeaderGroups() as headerGroup}
@@ -496,6 +539,42 @@
             </div>
         </div>
     </div>
+    {:else}
+        <div class="mobile-list-header">
+            <div class="mobile-sort-controls">
+                <span class="mobile-sort-label">{$t.grid.sortBy || 'Sort by'}:</span>
+                <div class="mobile-sort-select">
+                    <DropdownSelect
+                        options={mobileSortOptions}
+                        value={mobileSortField}
+                        on:change={(e) => bookStore.applySort(e.detail.value === 'none' ? undefined : e.detail.value, mobileSortOrder)}
+                    />
+                </div>
+                <button
+                    type="button"
+                    class="icon-btn-small"
+                    on:click={toggleMobileSortOrder}
+                    title={$t.grid.sortOrder || 'Toggle Order'}
+                    aria-label={$t.grid.sortOrder || 'Toggle Order'}
+                >
+                    {#if mobileSortOrder === 'asc'}
+                        <ArrowDownAZ size={16} />
+                    {:else}
+                        <ArrowUpAZ size={16} />
+                    {/if}
+                </button>
+            </div>
+            <button
+                type="button"
+                class="mobile-settings-btn"
+                on:click={() => dispatch('openSettings', 'workspace')}
+                title={$t.menu.settings}
+                aria-label={$t.menu.settings}
+            >
+                <Settings2 size={16} />
+            </button>
+        </div>
+    {/if}
 
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -506,52 +585,90 @@
             </div>
         {/if}
         <div bind:this={scrollContainer} class="scroll-container" on:scroll={handleScroll} on:click={handleEmptySpaceClick}>
-            <div class="grid-table-inner" style="min-width: 100%; width: {$table.getTotalSize()}px; padding-right: 36px; box-sizing: content-box;">
-                {#if $bookStore.length > 0}
-                    <div class="virtual-inner" style="height: {$virtualizer.getTotalSize()}px; position: relative;">
-                        {#each virtualItems as virtualRow (virtualRow.index)}
-                        {@const row = $table.getRowModel().rows[virtualRow.index]}
-                    {#if row}
-                        <div
-                                class="grid-row"
-                                class:selected={$selectedIds.includes(row.original.id)}
-                                class:is-editing-row={editingCellId && editingCellId.startsWith(`${row.original.id}-`)}
-                                style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px; min-width: 100%; width: {$table.getTotalSize()}px"
-                                role="button" tabindex="0"
-                                on:click={(e) => handleRowClick(e, row.original.id, virtualRow.index)}
-                                on:keydown={(e) => e.key === 'Enter' && handleRowClick(e, row.original.id, virtualRow.index)}
-                        >
-                            {#each row.getVisibleCells() as cell}
-                                <div class="cell" class:is-editing={editingCellId === `${row.original.id}-${cell.column.id}`} style="width: {cell.column.getSize()}px" on:dblclick={(e) => { e.stopPropagation(); startEdit(row.original.id, cell.column.id, cell.getValue()); }}>
-                                    {#if editingCellId === `${row.original.id}-${cell.column.id}`}
-                                        {#if getInputType(cell.column.id) === 'checkbox'}
-                                            <input type="checkbox" class="inline-edit-checkbox" bind:checked={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
-                                        {:else}
-                                            <input type={getInputType(cell.column.id)} class="inline-edit-input" bind:value={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
+            {#if isMobile}
+                <div class="mobile-list-inner">
+                    {#if $bookStore.length > 0}
+                        <div class="virtual-inner" style="height: {$virtualizer.getTotalSize()}px; position: relative;">
+                            {#each virtualItems as virtualRow (virtualRow.index)}
+                                {@const book = $bookStore[virtualRow.index]}
+                                {#if book}
+                                    {@const authors = getCellData(book, 'authors')}
+                                    {@const meta = getMobileMetadata(book)}
+                                    <div
+                                        class="mobile-book-row"
+                                        class:selected={$selectedIds.includes(book.id)}
+                                        style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px;"
+                                        role="button"
+                                        tabindex="0"
+                                        on:click={(e) => handleRowClick(e, book.id, virtualRow.index)}
+                                        on:keydown={(e) => e.key === 'Enter' && handleRowClick(e, book.id, virtualRow.index)}
+                                    >
+                                        <div class="mobile-book-title">{book.title || '\u00A0'}</div>
+                                        {#if authors}
+                                            <div class="mobile-book-authors">{authors}</div>
                                         {/if}
-                                    {:else if cell.column.id === 'cover_url'}
-                                        {#if cell.getValue()}
-                                            <img src={getCoverUrl(String(cell.getValue()))} alt={$t.grid.coverAlt} class="row-cover" loading="lazy" />
-                                        {:else}
-                                            <div class="row-cover-placeholder"></div>
+                                        {#if meta}
+                                            <div class="mobile-book-meta">{meta}</div>
                                         {/if}
-                                    {:else}
-                                        <svelte:component this={flexRender(cell.column.columnDef.cell, cell.getContext())} />
-                                    {/if}
-                                </div>
-                            {/each}
-                        </div>
-                    {:else}
-                        <div class="grid-row skeleton" style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px; min-width: 100%; width: {$table.getTotalSize()}px">
-                            {#each columns as col}
-                                <div class="cell" style="width: {col.size}px"><div class="skeleton-line"></div></div>
+                                    </div>
+                                {:else}
+                                    <div class="mobile-book-row skeleton" style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px;">
+                                        <div class="skeleton-line" style="width: 70%; height: 14px;"></div>
+                                        <div class="skeleton-line" style="width: 45%; height: 11px;"></div>
+                                    </div>
+                                {/if}
                             {/each}
                         </div>
                     {/if}
-                {/each}
-            </div>
-                {/if}
-            </div>
+                </div>
+            {:else}
+                <div class="grid-table-inner" style="min-width: 100%; width: {$table.getTotalSize()}px; padding-right: 36px; box-sizing: content-box;">
+                    {#if $bookStore.length > 0}
+                        <div class="virtual-inner" style="height: {$virtualizer.getTotalSize()}px; position: relative;">
+                            {#each virtualItems as virtualRow (virtualRow.index)}
+                            {@const row = $table.getRowModel().rows[virtualRow.index]}
+                        {#if row}
+                            <div
+                                    class="grid-row"
+                                    class:selected={$selectedIds.includes(row.original.id)}
+                                    class:is-editing-row={editingCellId && editingCellId.startsWith(`${row.original.id}-`)}
+                                    style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px; min-width: 100%; width: {$table.getTotalSize()}px"
+                                    role="button" tabindex="0"
+                                    on:click={(e) => handleRowClick(e, row.original.id, virtualRow.index)}
+                                    on:keydown={(e) => e.key === 'Enter' && handleRowClick(e, row.original.id, virtualRow.index)}
+                            >
+                                {#each row.getVisibleCells() as cell}
+                                    <div class="cell" class:is-editing={editingCellId === `${row.original.id}-${cell.column.id}`} style="width: {cell.column.getSize()}px" on:dblclick={(e) => { e.stopPropagation(); startEdit(row.original.id, cell.column.id, cell.getValue()); }}>
+                                        {#if editingCellId === `${row.original.id}-${cell.column.id}`}
+                                            {#if getInputType(cell.column.id) === 'checkbox'}
+                                                <input type="checkbox" class="inline-edit-checkbox" bind:checked={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
+                                            {:else}
+                                                <input type={getInputType(cell.column.id)} class="inline-edit-input" bind:value={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
+                                            {/if}
+                                        {:else if cell.column.id === 'cover_url'}
+                                            {#if cell.getValue()}
+                                                <img src={getCoverUrl(String(cell.getValue()))} alt={$t.grid.coverAlt} class="row-cover" loading="lazy" />
+                                            {:else}
+                                                <div class="row-cover-placeholder"></div>
+                                            {/if}
+                                        {:else}
+                                            <svelte:component this={flexRender(cell.column.columnDef.cell, cell.getContext())} />
+                                        {/if}
+                                    </div>
+                                {/each}
+                            </div>
+                        {:else}
+                            <div class="grid-row skeleton" style="transform: translateY({virtualRow.start}px); height: {virtualRow.size}px; min-width: 100%; width: {$table.getTotalSize()}px">
+                                {#each columns as col}
+                                    <div class="cell" style="width: {col.size}px"><div class="skeleton-line"></div></div>
+                                {/each}
+                            </div>
+                        {/if}
+                    {/each}
+                </div>
+                    {/if}
+                </div>
+            {/if}
         </div>
     </div>
 
@@ -776,4 +893,135 @@
     .skeleton { pointer-events: none; }
     .skeleton-line { height: 12px; width: 80%; background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: loading 1.5s infinite; border-radius: 4px; }
     @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .mobile-list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: var(--bg-color);
+        border-bottom: 1px solid var(--border-color);
+        padding-left: 10px;
+        height: 40px;
+        flex-shrink: 0;
+        box-sizing: border-box;
+        gap: 8px;
+    }
+
+    .mobile-sort-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mobile-sort-label {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .mobile-sort-select {
+        flex: 1;
+        min-width: 0;
+        max-width: 180px;
+    }
+
+    .mobile-settings-btn {
+        height: 100%;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        border-left: 1px solid var(--border-color);
+        cursor: pointer;
+        color: var(--text-muted);
+        flex-shrink: 0;
+    }
+
+    .mobile-list-inner {
+        position: relative;
+        width: 100%;
+        min-height: 100%;
+        padding-bottom: 84px;
+        box-sizing: border-box;
+    }
+
+    .mobile-book-row {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border-color);
+        border-left: 3px solid transparent;
+        background-color: var(--panel-bg);
+        box-sizing: border-box;
+        cursor: pointer;
+        user-select: none;
+        overflow: hidden;
+    }
+
+    .mobile-book-row:focus {
+        outline: none;
+    }
+
+    .mobile-book-row:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+    }
+
+    .mobile-book-row.selected {
+        background-color: var(--secondary-color);
+        border-left-color: var(--primary-color);
+    }
+
+    .mobile-book-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+    }
+
+    .mobile-book-authors {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--primary-color);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+    }
+
+    .mobile-book-meta {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+    }
+
+    @media (max-width: 768px) {
+        .scroll-container {
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .mobile-sort-label {
+            display: none;
+        }
+    }
 </style>

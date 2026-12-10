@@ -192,11 +192,15 @@
     let localSearchInput: HTMLInputElement;
     
     let isMounted = false;
+    let isMobile = false;
     let scrollContainer: HTMLDivElement | undefined;
     let containerWidth = 1000;
     
-    // We use a fixed base width for columns to calculate how many fit
-    $: itemsPerRow = Math.max(1, Math.floor(containerWidth / (160 + 16)));
+    $: itemsPerRow = isMobile
+        ? (containerWidth < 540 ? 2 : Math.max(2, Math.floor(containerWidth / 176)))
+        : Math.max(1, Math.floor(containerWidth / (160 + 16)));
+    $: gridGap = isMobile ? 10 : 16;
+    $: gridPadding = isMobile ? 10 : 16;
     
     $: rowChunks = books.reduce((resultArray, item, index) => { 
         const chunkIndex = Math.floor(index / itemsPerRow);
@@ -207,7 +211,7 @@
         return resultArray;
     }, [] as any[][]);
 
-    $: rowHeight = 220 + ($activeMosaicAttributes.length * 24);
+    $: rowHeight = (isMobile ? 186 : 220) + ($activeMosaicAttributes.length * (isMobile ? 22 : 24));
     
     let virtualizerOptions: any;
     $: virtualizerOptions = {
@@ -235,6 +239,15 @@ $: searchColumns = [
 
     onMount(() => {
         isMounted = true;
+        const mediaQuery = window.matchMedia('(max-width: 768px)');
+        const updateMobile = () => {
+            isMobile = mediaQuery.matches;
+        };
+        updateMobile();
+        mediaQuery.addEventListener('change', updateMobile);
+        return () => {
+            mediaQuery.removeEventListener('change', updateMobile);
+        };
     });
 
     function toggleLocalSearch() { bookStore.toggleLocalSearch(); }
@@ -280,10 +293,13 @@ $: searchColumns = [
     function scrollToMatch() {
         if (currentMatchIndex >= 0 && currentMatchIndex < matchIndices.length) {
             const index = matchIndices[currentMatchIndex];
+            $virtualizer.scrollToIndex(Math.floor(index / itemsPerRow), { align: 'center' });
             bookStore.selectedIds.set([books[index].id]);
             bookStore.selectedId.set(books[index].id);
-            const card = document.getElementById(`mosaic-card-${books[index].id}`);
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            tick().then(() => {
+                const card = document.getElementById(`mosaic-card-${books[index].id}`);
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
         }
     }
     
@@ -304,7 +320,7 @@ $: searchColumns = [
     <div class="mosaic-header-container">
         <div class="sort-controls">
             <span class="sort-label">{$t.grid.sortBy || 'Sort by'}:</span>
-            <div style="width: 180px;">
+            <div class="sort-select-wrapper">
                 <DropdownSelect
                     options={sortOptions}
                     bind:value={currentSort}
@@ -324,17 +340,17 @@ $: searchColumns = [
         </button>
     </div>
 
-    <div class="mosaic-container" bind:this={scrollContainer} bind:clientWidth={containerWidth} style="zoom: {$zoomLevel / 100}">
+    <div class="mosaic-container" bind:this={scrollContainer} bind:clientWidth={containerWidth} style={isMobile ? '' : `zoom: ${$zoomLevel / 100}`}>
         {#if books.length === 0}
             <div class="empty-state">
                 <p>{$t.common.emptyLibrary}</p>
             </div>
         {:else}
-            <div style="height: {$virtualizer.getTotalSize()}px; width: 100%; position: relative;">
+            <div style="height: {$virtualizer.getTotalSize() + (isMobile ? 84 : 0)}px; width: 100%; position: relative;">
                 {#each virtualItems as virtualRow (virtualRow.index)}
                     {@const row = rowChunks[virtualRow.index]}
                     <div 
-                        style="position: absolute; top: 0; left: 0; width: 100%; transform: translateY({virtualRow.start}px); display: grid; grid-template-columns: repeat({itemsPerRow}, minmax(0, 1fr)); gap: 16px; padding: 16px; box-sizing: border-box;"
+                        style="position: absolute; top: 0; left: 0; width: 100%; transform: translateY({virtualRow.start}px); display: grid; grid-template-columns: repeat({itemsPerRow}, minmax(0, 1fr)); gap: {gridGap}px; padding: {gridPadding}px; box-sizing: border-box;"
                         data-index={virtualRow.index}
                     >
                         {#each row as book (book.id)}
@@ -547,6 +563,9 @@ $: searchColumns = [
         align-items: center;
         gap: 8px;
     }
+    .sort-select-wrapper {
+        width: 180px;
+    }
     .sort-label {
         font-size: 13px;
         color: var(--text-muted);
@@ -585,6 +604,36 @@ $: searchColumns = [
         justify-content: flex-start;
         height: 18px;
         padding-left: 4px;
+    }
+
+    @media (max-width: 768px) {
+        .mosaic-container {
+            -webkit-overflow-scrolling: touch;
+        }
+        .sort-controls {
+            flex: 1;
+            min-width: 0;
+        }
+        .sort-select-wrapper {
+            flex: 1;
+            min-width: 0;
+            max-width: 180px;
+        }
+        .cover-wrapper {
+            height: 156px;
+        }
+        .info {
+            padding: 8px;
+        }
+        .info h4 {
+            font-size: 13px;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .sort-label {
+            display: none;
+        }
     }
 
 </style>
