@@ -593,6 +593,22 @@
     }
 
     @media (max-width: 768px) {
+        .form-header {
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .form-header button {
+            min-height: 38px;
+            padding: 8px 14px;
+            font-size: 14px;
+        }
+
+        .form-scroll-area {
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            -webkit-overflow-scrolling: touch;
+        }
+
         .input-grid {
             flex-direction: column !important;
         }

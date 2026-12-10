@@ -185,7 +185,7 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        min-height: 100vh;
+        min-height: var(--viewport-height);
         background-color: var(--bg-color);
         background-image: radial-gradient(
                 circle 800px at var(--mouse-x, 50%) var(--mouse-y, 50%),
@@ -269,10 +269,10 @@
         transition: all 0.2s;
     }
     .theme-menu-item:hover {
-        background: var(--hover-color);
+        background: var(--button-hover);
     }
     .theme-menu-item.active {
-        background: var(--hover-color);
+        background: var(--secondary-color);
         border-color: var(--primary-color);
     }
     .color-dot {

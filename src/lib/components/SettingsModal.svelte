@@ -542,11 +542,11 @@
         transition: all 0.2s ease;
     }
     .accordion-header:hover {
-        background-color: var(--hover-color);
+        background-color: var(--button-hover);
     }
     .accordion-header.active {
         color: var(--primary-color);
-        background-color: var(--hover-color);
+        background-color: var(--secondary-color);
         border-right: 3px solid var(--primary-color);
     }
 

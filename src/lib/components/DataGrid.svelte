@@ -657,10 +657,6 @@
     }
 
     .empty-state p {
-        position: sticky;
-        left: 50%;
-        transform: translateX(-50%);
-        display: inline-block;
         margin: 0;
     }
 
