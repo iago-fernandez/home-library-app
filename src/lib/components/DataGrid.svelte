@@ -410,6 +410,11 @@
 
     function handleRowClick(event: MouseEvent | KeyboardEvent, id: string, index: number) {
         if (justFinishedEditing) return;
+
+        if (isMobile) {
+            executeRowClick(event.ctrlKey || event.metaKey, event.shiftKey, id, index);
+            return;
+        }
         
         if (event instanceof MouseEvent) {
             if (event.detail > 1) {
