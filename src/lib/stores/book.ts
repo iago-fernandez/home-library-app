@@ -3,7 +3,61 @@ import type { Book, CreateBookPayload, UpdateBookPayload } from '../types/book';
 import { apiClient } from '../api/client';
 import { libraryStore } from './library';
 
-function evaluateAst(book: any, ast: any): boolean {
+const YEAR_FILTER_FIELDS = new Set(['publish_date', 'original_publish_date']);
+const DATE_FILTER_FIELDS = new Set([
+    'purchase_date',
+    'date_started',
+    'date_finished',
+    'loan_date',
+    'expected_return_date',
+    'created_at',
+    'updated_at'
+]);
+
+function extractYear(value: unknown): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    const str = String(value).trim();
+    const yearMatch = str.match(/^(\d{4})/);
+    if (yearMatch) return Number(yearMatch[1]);
+    const parsed = new Date(str);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.getUTCFullYear();
+}
+
+function toDateKey(value: unknown): string | null {
+    if (value === null || value === undefined || value === '') return null;
+    const str = String(value).trim();
+    const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const parsed = new Date(str);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+}
+
+function toComparableNumber(value: unknown): number | null {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+}
+
+function compareValues(baseOp: string, left: number | string, right: number | string): boolean {
+    switch (baseOp) {
+        case '_exact':
+        case '_eq':
+            return left === right;
+        case '_gt':
+            return left > right;
+        case '_gte':
+            return left >= right;
+        case '_lt':
+            return left < right;
+        case '_lte':
+            return left <= right;
+        default:
+            return false;
+    }
+}
+
+export function evaluateAst(book: any, ast: any): boolean {
     if (!ast) return true;
     
     if (ast.type === 'AND') {
@@ -16,27 +70,77 @@ function evaluateAst(book: any, ast: any): boolean {
         return !evaluateAst(book, ast.node);
     }
     if (ast.type === 'CONDITION') {
-        let fieldVal = book[ast.field];
-        if (fieldVal === undefined || fieldVal === null) fieldVal = '';
-        fieldVal = String(fieldVal);
-        
-        let target = ast.value;
-        const op = ast.operator;
-        
+        const rawVal = book[ast.field];
+        const op = String(ast.operator || '');
         const isCaseSensitive = op.endsWith('_case');
+        const baseOp = isCaseSensitive ? op.slice(0, -'_case'.length) : op;
+        const isComparisonOp =
+            baseOp === '_exact' ||
+            baseOp === '_eq' ||
+            baseOp === '_gt' ||
+            baseOp === '_gte' ||
+            baseOp === '_lt' ||
+            baseOp === '_lte';
+
+        if (isComparisonOp) {
+            if (YEAR_FILTER_FIELDS.has(ast.field)) {
+                const leftYear = extractYear(rawVal);
+                const rightYear = extractYear(ast.value);
+                if (leftYear !== null && rightYear !== null) {
+                    return compareValues(baseOp, leftYear, rightYear);
+                }
+                if (baseOp !== '_exact' && baseOp !== '_eq') return false;
+            } else if (DATE_FILTER_FIELDS.has(ast.field)) {
+                const leftDate = toDateKey(rawVal);
+                const rightDate = toDateKey(ast.value);
+                if (leftDate !== null && rightDate !== null) {
+                    return compareValues(baseOp, leftDate, rightDate);
+                }
+                if (baseOp !== '_exact' && baseOp !== '_eq') return false;
+            } else {
+                const leftNum = toComparableNumber(rawVal);
+                const rightNum = toComparableNumber(ast.value);
+                if (leftNum !== null && rightNum !== null) {
+                    return compareValues(baseOp, leftNum, rightNum);
+                }
+                if (baseOp !== '_exact' && baseOp !== '_eq') return false;
+            }
+        }
+
+        let fieldVal =
+            rawVal === undefined || rawVal === null
+                ? ''
+                : Array.isArray(rawVal)
+                    ? rawVal.join(', ')
+                    : String(rawVal);
+        let target = ast.value === undefined || ast.value === null ? '' : String(ast.value);
+
         if (!isCaseSensitive) {
             fieldVal = fieldVal.toLowerCase();
             target = target.toLowerCase();
         }
-        
-        const baseOp = isCaseSensitive ? op.replace('_case', '') : op;
-        
+
         switch (baseOp) {
-            case '_contains': return fieldVal.includes(target);
-            case '_starts': return fieldVal.startsWith(target);
-            case '_ends': return fieldVal.endsWith(target);
-            case '_eq': return fieldVal === target;
-            default: return false;
+            case '_contains':
+                return fieldVal.includes(target);
+            case '_starts':
+                return fieldVal.startsWith(target);
+            case '_ends':
+                return fieldVal.endsWith(target);
+            case '_exact':
+            case '_eq':
+                if (Array.isArray(rawVal)) {
+                    return (
+                        fieldVal === target ||
+                        rawVal.some((item: unknown) => {
+                            const normalized = String(item ?? '');
+                            return (isCaseSensitive ? normalized : normalized.toLowerCase()) === target;
+                        })
+                    );
+                }
+                return fieldVal === target;
+            default:
+                return false;
         }
     }
     return true;
