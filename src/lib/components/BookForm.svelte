@@ -953,8 +953,45 @@
         }
 
         .form-scroll-area {
+            padding-right: 2px;
+            padding-left: 2px;
             padding-bottom: max(24px, env(safe-area-inset-bottom));
+            gap: 16px;
             -webkit-overflow-scrolling: touch;
+        }
+
+        .autofill-banner {
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .smart-fetch-actions {
+            flex-wrap: wrap;
+        }
+
+        .btn-scan,
+        .btn-autofill {
+            min-height: 40px;
+            flex: 1 1 140px;
+        }
+
+        .cover-upload-container {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+        }
+
+        .cover-preview {
+            align-self: center;
+        }
+
+        .cover-buttons-row {
+            flex-wrap: wrap;
+        }
+
+        .cover-buttons-row .btn-secondary {
+            min-height: 40px;
+            flex: 1 1 140px;
         }
 
         .input-grid {

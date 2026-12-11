@@ -410,8 +410,8 @@ $: searchColumns = [
 
     {#if $localSearchActive}
         <div class="local-search-bar">
-            <Search size={16} color="var(--text-muted)" />
-            <div style="width: 210px;">
+            <span class="search-bar-icon"><Search size={16} color="var(--text-muted)" /></span>
+            <div class="search-column-select">
                 <DropdownSelect
                     options={searchColumns}
                     bind:value={localSearchColumn}
@@ -420,7 +420,7 @@ $: searchColumns = [
                 />
             </div>
             <input bind:this={localSearchInput} type="text" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => e.key === 'Enter' && nextMatch()}/>
-            <button class="icon-btn-small {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
+            <button class="icon-btn-small search-case-btn {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
             {#if matchIndices.length > 0} <span class="match-count">{currentMatchIndex + 1} {$t.grid.of} {matchIndices.length}</span>
             {:else if localSearchQuery} <span class="match-count no-matches">{$t.grid.noMatches}</span> {/if}
             <div class="nav-buttons">
@@ -493,6 +493,8 @@ $: searchColumns = [
         box-shadow: 0 0 0 1px var(--primary-color);
     }
     .local-search-bar { display: flex; align-items: center; background-color: var(--bg-color); border-top: 1px solid var(--border-color); padding: 4px 8px; gap: 8px; box-shadow: 0 -2px 4px rgba(0,0,0,0.02); z-index: 10; flex-shrink: 0; }
+    .search-bar-icon { display: flex; align-items: center; flex-shrink: 0; }
+    .search-column-select { width: 210px; flex-shrink: 0; }
     .local-search-bar input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 13px; padding: 4px; background-color: transparent; color: var(--text-main); }
     .match-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
     .no-matches { color: var(--danger-color); }
@@ -627,6 +629,51 @@ $: searchColumns = [
         }
         .info h4 {
             font-size: 13px;
+        }
+        .local-search-bar {
+            flex-wrap: wrap;
+            padding: 8px;
+            gap: 6px;
+        }
+        .search-bar-icon {
+            display: none;
+        }
+        .local-search-bar input {
+            order: 1;
+            flex: 1 1 160px;
+            min-width: 0;
+            min-height: 36px;
+            padding: 6px 10px !important;
+            font-size: 14px !important;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+        .local-search-bar .close-search {
+            order: 2;
+        }
+        .search-column-select {
+            order: 3;
+            flex: 1 1 120px;
+            width: auto;
+            min-width: 0;
+        }
+        .local-search-bar .search-case-btn {
+            order: 4;
+        }
+        .local-search-bar .match-count {
+            order: 5;
+        }
+        .local-search-bar .nav-buttons {
+            order: 6;
+            gap: 2px;
+        }
+        .local-search-bar .divider {
+            display: none;
+        }
+        .local-search-bar .icon-btn-small {
+            min-width: 34px;
+            min-height: 34px;
         }
     }
 

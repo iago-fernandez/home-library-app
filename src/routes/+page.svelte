@@ -795,7 +795,7 @@
           </div>
         {/if}
         
-        {#if activePanel === 'actions' && $selectedIds.length === 0}
+        {#if activePanel === 'actions' && $selectedIds.length === 0 && !$localSearchActive}
           <button class="fab hidden-desktop" on:click={() => activePanel = 'addBook'} aria-label={$t.actions.addBook}>
             <Plus size={24} strokeWidth={2} />
           </button>
