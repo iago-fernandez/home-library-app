@@ -202,7 +202,7 @@
         const isBatchPanel = !!target.closest('.batch-edit-panel');
         const isEditPanel = activePanel === 'editBook' && !!target.closest('.side-panel');
         
-        const inBar = !!(target.closest('.top-bar') || target.closest('.toolbar') || target.closest('.side-panel'));
+        const inBar = !!(target.closest('.top-bar') || target.closest('.toolbar') || target.closest('.side-panel') || target.closest('.mobile-selection-bar'));
         const isInteractive = !!(target.closest('button') || target.closest('.dropdown-menu') || target.closest('input') || target.closest('select') || target.closest('textarea') || target.closest('label') || target.closest('a'));
         const isProtectedBarClick = inBar && isInteractive;
 
@@ -789,21 +789,47 @@
         {/if}
 
         {#if $multiSelectMode}
-          <div class="multi-select-banner">
+          <div class="multi-select-banner" class:hidden-mobile={$selectedIds.length > 0}>
             <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$t.common.selected})</span>
             <button class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
         
-        {#if activePanel === 'actions'}
+        {#if activePanel === 'actions' && $selectedIds.length === 0 && !$localSearchActive}
           <button class="fab hidden-desktop" on:click={() => activePanel = 'addBook'} aria-label={$t.actions.addBook}>
             <Plus size={24} strokeWidth={2} />
           </button>
         {/if}
       </div>
-      <div class="status-bar-count">
+      <div class="status-bar-count" class:hidden-mobile={$selectedIds.length > 0 && activePanel === 'actions'}>
         {$bookStoreTotal === 1 ? $t.common.showingBooksSingular : $t.common.showingBooksPlural($bookStoreTotal)}
       </div>
+      {#if $selectedIds.length > 0 && activePanel === 'actions'}
+        <div class="mobile-selection-bar hidden-desktop" role="toolbar" aria-label={$t.common.selected}>
+          <div class="mobile-selection-count">
+            <span class="selection-badge">{$selectedIds.length}</span>
+            <span class="selection-label">{$t.common.selected}</span>
+          </div>
+          <div class="mobile-selection-actions">
+            <button type="button" class="mobile-action-btn" title={$t.actions.editSelected} aria-label={$t.actions.editSelected} on:click={handleEditBookClick}>
+              <Pencil size={18} strokeWidth={1.75} />
+            </button>
+            <button type="button" class="mobile-action-btn" title={$t.menu.moveBook} aria-label={$t.menu.moveBook} on:click={() => showMoveToLibraryModal = true}>
+              <FolderOutput size={18} strokeWidth={1.75} />
+            </button>
+            <button type="button" class="mobile-action-btn" title={$t.actions.exportSelected} aria-label={$t.actions.exportSelected} on:click={() => showExportModal = true}>
+              <Download size={18} strokeWidth={1.75} />
+            </button>
+            <button type="button" class="mobile-action-btn danger" title={$t.actions.deleteSelected} aria-label={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
+              <Trash2 size={18} strokeWidth={1.75} />
+            </button>
+            <div class="mobile-selection-divider"></div>
+            <button type="button" class="mobile-action-btn" title={$t.actions.clearSelection} aria-label={$t.actions.clearSelection} on:click={bookStore.clearSelection}>
+              <X size={18} strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      {/if}
     </section>
 
     {#if activePanel !== 'actions'}
@@ -1852,6 +1878,96 @@
     margin: 4px 8px;
   }
 
+  .mobile-selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background-color: var(--panel-bg);
+    border-top: 1px solid var(--border-color);
+    padding: 8px 12px max(10px, env(safe-area-inset-bottom)) 12px;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    flex-shrink: 0;
+    z-index: 95;
+  }
+
+  .mobile-selection-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .selection-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background-color: var(--primary-color);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .selection-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-selection-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .mobile-action-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .mobile-action-btn:active {
+    background-color: var(--secondary-color);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+  }
+
+  .mobile-action-btn.danger {
+    color: var(--danger-color);
+  }
+
+  .mobile-action-btn.danger:active {
+    background-color: color-mix(in srgb, var(--danger-color) 12%, transparent);
+    border-color: var(--danger-color);
+    color: var(--danger-color);
+  }
+
+  .mobile-selection-divider {
+    width: 1px;
+    height: 22px;
+    background-color: var(--border-color);
+    margin: 0 2px;
+  }
+
   .drawer-backdrop {
     position: fixed;
     top: 0;
@@ -1920,6 +2036,13 @@
       height: 52px;
     }
 
+    .multi-select-banner {
+      bottom: 12px;
+      max-width: calc(100% - 16px);
+      gap: 10px;
+      padding: 8px 12px;
+    }
+
     .side-panel {
       position: fixed;
       top: 0;
@@ -1957,6 +2080,12 @@
 
     .side-panel.toolbar-mode {
       display: none !important;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .selection-label {
+      display: none;
     }
   }
 </style>

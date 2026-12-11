@@ -192,11 +192,15 @@
     let localSearchInput: HTMLInputElement;
     
     let isMounted = false;
+    let isMobile = false;
     let scrollContainer: HTMLDivElement | undefined;
     let containerWidth = 1000;
     
-    // We use a fixed base width for columns to calculate how many fit
-    $: itemsPerRow = Math.max(1, Math.floor(containerWidth / (160 + 16)));
+    $: itemsPerRow = isMobile
+        ? (containerWidth < 540 ? 2 : Math.max(2, Math.floor(containerWidth / 176)))
+        : Math.max(1, Math.floor(containerWidth / (160 + 16)));
+    $: gridGap = isMobile ? 10 : 16;
+    $: gridPadding = isMobile ? 10 : 16;
     
     $: rowChunks = books.reduce((resultArray, item, index) => { 
         const chunkIndex = Math.floor(index / itemsPerRow);
@@ -207,7 +211,7 @@
         return resultArray;
     }, [] as any[][]);
 
-    $: rowHeight = 220 + ($activeMosaicAttributes.length * 24);
+    $: rowHeight = (isMobile ? 186 : 220) + ($activeMosaicAttributes.length * (isMobile ? 22 : 24));
     
     let virtualizerOptions: any;
     $: virtualizerOptions = {
@@ -235,6 +239,15 @@ $: searchColumns = [
 
     onMount(() => {
         isMounted = true;
+        const mediaQuery = window.matchMedia('(max-width: 768px)');
+        const updateMobile = () => {
+            isMobile = mediaQuery.matches;
+        };
+        updateMobile();
+        mediaQuery.addEventListener('change', updateMobile);
+        return () => {
+            mediaQuery.removeEventListener('change', updateMobile);
+        };
     });
 
     function toggleLocalSearch() { bookStore.toggleLocalSearch(); }
@@ -280,10 +293,13 @@ $: searchColumns = [
     function scrollToMatch() {
         if (currentMatchIndex >= 0 && currentMatchIndex < matchIndices.length) {
             const index = matchIndices[currentMatchIndex];
+            $virtualizer.scrollToIndex(Math.floor(index / itemsPerRow), { align: 'center' });
             bookStore.selectedIds.set([books[index].id]);
             bookStore.selectedId.set(books[index].id);
-            const card = document.getElementById(`mosaic-card-${books[index].id}`);
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            tick().then(() => {
+                const card = document.getElementById(`mosaic-card-${books[index].id}`);
+                if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
         }
     }
     
@@ -304,7 +320,7 @@ $: searchColumns = [
     <div class="mosaic-header-container">
         <div class="sort-controls">
             <span class="sort-label">{$t.grid.sortBy || 'Sort by'}:</span>
-            <div style="width: 180px;">
+            <div class="sort-select-wrapper">
                 <DropdownSelect
                     options={sortOptions}
                     bind:value={currentSort}
@@ -324,17 +340,17 @@ $: searchColumns = [
         </button>
     </div>
 
-    <div class="mosaic-container" bind:this={scrollContainer} bind:clientWidth={containerWidth} style="zoom: {$zoomLevel / 100}">
+    <div class="mosaic-container" bind:this={scrollContainer} bind:clientWidth={containerWidth} style={isMobile ? '' : `zoom: ${$zoomLevel / 100}`}>
         {#if books.length === 0}
             <div class="empty-state">
                 <p>{$t.common.emptyLibrary}</p>
             </div>
         {:else}
-            <div style="height: {$virtualizer.getTotalSize()}px; width: 100%; position: relative;">
+            <div style="height: {$virtualizer.getTotalSize() + (isMobile ? 84 : 0)}px; width: 100%; position: relative;">
                 {#each virtualItems as virtualRow (virtualRow.index)}
                     {@const row = rowChunks[virtualRow.index]}
                     <div 
-                        style="position: absolute; top: 0; left: 0; width: 100%; transform: translateY({virtualRow.start}px); display: grid; grid-template-columns: repeat({itemsPerRow}, minmax(0, 1fr)); gap: 16px; padding: 16px; box-sizing: border-box;"
+                        style="position: absolute; top: 0; left: 0; width: 100%; transform: translateY({virtualRow.start}px); display: grid; grid-template-columns: repeat({itemsPerRow}, minmax(0, 1fr)); gap: {gridGap}px; padding: {gridPadding}px; box-sizing: border-box;"
                         data-index={virtualRow.index}
                     >
                         {#each row as book (book.id)}
@@ -394,8 +410,8 @@ $: searchColumns = [
 
     {#if $localSearchActive}
         <div class="local-search-bar">
-            <Search size={16} color="var(--text-muted)" />
-            <div style="width: 210px;">
+            <span class="search-bar-icon"><Search size={16} color="var(--text-muted)" /></span>
+            <div class="search-column-select">
                 <DropdownSelect
                     options={searchColumns}
                     bind:value={localSearchColumn}
@@ -404,7 +420,7 @@ $: searchColumns = [
                 />
             </div>
             <input bind:this={localSearchInput} type="text" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => e.key === 'Enter' && nextMatch()}/>
-            <button class="icon-btn-small {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
+            <button class="icon-btn-small search-case-btn {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
             {#if matchIndices.length > 0} <span class="match-count">{currentMatchIndex + 1} {$t.grid.of} {matchIndices.length}</span>
             {:else if localSearchQuery} <span class="match-count no-matches">{$t.grid.noMatches}</span> {/if}
             <div class="nav-buttons">
@@ -477,6 +493,8 @@ $: searchColumns = [
         box-shadow: 0 0 0 1px var(--primary-color);
     }
     .local-search-bar { display: flex; align-items: center; background-color: var(--bg-color); border-top: 1px solid var(--border-color); padding: 4px 8px; gap: 8px; box-shadow: 0 -2px 4px rgba(0,0,0,0.02); z-index: 10; flex-shrink: 0; }
+    .search-bar-icon { display: flex; align-items: center; flex-shrink: 0; }
+    .search-column-select { width: 210px; flex-shrink: 0; }
     .local-search-bar input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 13px; padding: 4px; background-color: transparent; color: var(--text-main); }
     .match-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
     .no-matches { color: var(--danger-color); }
@@ -547,6 +565,9 @@ $: searchColumns = [
         align-items: center;
         gap: 8px;
     }
+    .sort-select-wrapper {
+        width: 180px;
+    }
     .sort-label {
         font-size: 13px;
         color: var(--text-muted);
@@ -585,6 +606,81 @@ $: searchColumns = [
         justify-content: flex-start;
         height: 18px;
         padding-left: 4px;
+    }
+
+    @media (max-width: 768px) {
+        .mosaic-container {
+            -webkit-overflow-scrolling: touch;
+        }
+        .sort-controls {
+            flex: 1;
+            min-width: 0;
+        }
+        .sort-select-wrapper {
+            flex: 1;
+            min-width: 0;
+            max-width: 180px;
+        }
+        .cover-wrapper {
+            height: 156px;
+        }
+        .info {
+            padding: 8px;
+        }
+        .info h4 {
+            font-size: 13px;
+        }
+        .local-search-bar {
+            flex-wrap: wrap;
+            padding: 8px;
+            gap: 6px;
+        }
+        .search-bar-icon {
+            display: none;
+        }
+        .local-search-bar input {
+            order: 1;
+            flex: 1 1 160px;
+            min-width: 0;
+            min-height: 36px;
+            padding: 6px 10px !important;
+            font-size: 14px !important;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+        .local-search-bar .close-search {
+            order: 2;
+        }
+        .search-column-select {
+            order: 3;
+            flex: 1 1 120px;
+            width: auto;
+            min-width: 0;
+        }
+        .local-search-bar .search-case-btn {
+            order: 4;
+        }
+        .local-search-bar .match-count {
+            order: 5;
+        }
+        .local-search-bar .nav-buttons {
+            order: 6;
+            gap: 2px;
+        }
+        .local-search-bar .divider {
+            display: none;
+        }
+        .local-search-bar .icon-btn-small {
+            min-width: 34px;
+            min-height: 34px;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .sort-label {
+            display: none;
+        }
     }
 
 </style>
