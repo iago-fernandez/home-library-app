@@ -172,7 +172,7 @@ const validColumnIds = availableColumns.map(c => c.id);
 export const activeColumns = createStore(PREF_KEY, defaultColumns, validColumnIds);
 export const activeMosaicAttributes = createStore(MOSAIC_PREF_KEY, defaultMosaicAttributes, validColumnIds, ['title', 'authors']);
 
-// Appearance & Zoom
+// Appearance and zoom
 export const zoomLevel = createGenericStore<number>('library_zoom', 100);
 export const activeTheme = createGenericStore<string>('library_theme', 'sky');
 export const activeViewStore = createGenericStore<'table' | 'mosaic'>('library_active_view', 'table');

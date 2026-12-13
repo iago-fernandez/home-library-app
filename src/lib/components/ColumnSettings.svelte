@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { t } from '$lib/i18n';
-    import { activeColumns, availableColumns, activeMosaicAttributes } from '$lib/stores/preferences';
+    import { t } from '#lib/i18n';
+    import { activeColumns, availableColumns, activeMosaicAttributes } from '#lib/stores/preferences';
     import { GripVertical, RotateCcw, Table, LayoutGrid } from 'lucide-svelte';
 
     export let activeTab: 'table' | 'mosaic' = 'table';

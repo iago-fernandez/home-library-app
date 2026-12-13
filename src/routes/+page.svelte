@@ -1,22 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { bookStore } from '$lib/stores/book';
-  import { apiClient } from '$lib/api/client';
-  import { t } from '$lib/i18n';
-  import DataGrid from '$lib/components/DataGrid.svelte';
-  import MosaicGrid from '$lib/components/MosaicGrid.svelte';
-  import DropdownSelect from '$lib/components/DropdownSelect.svelte';
-  import BookForm from '$lib/components/BookForm.svelte';
-  import ExportModal from '$lib/components/ExportModal.svelte';
-  import SettingsModal from '$lib/components/SettingsModal.svelte';
-  import BatchEditForm from '$lib/components/BatchEditForm.svelte';
-  import LibraryManagerModal from '$lib/components/LibraryManagerModal.svelte';
-  import MoveToLibraryModal from '$lib/components/MoveToLibraryModal.svelte';
-  import UserGuideModal from '$lib/components/UserGuideModal.svelte';
-  import { zoomLevel, activeShortcuts, activeViewStore, sidePanelWidth } from '$lib/stores/preferences';
-  import { libraryStore } from '$lib/stores/library';
-  import { dialogStore } from '$lib/stores/dialog';
-  import type { CreateBookPayload } from '$lib/types/book';
+  import { bookStore } from '#lib/stores/book';
+  import { apiClient } from '#lib/api/client';
+  import { t } from '#lib/i18n';
+  import DataGrid from '#lib/components/DataGrid.svelte';
+  import MosaicGrid from '#lib/components/MosaicGrid.svelte';
+  import DropdownSelect from '#lib/components/DropdownSelect.svelte';
+  import BookForm from '#lib/components/BookForm.svelte';
+  import ExportModal from '#lib/components/ExportModal.svelte';
+  import SettingsModal from '#lib/components/SettingsModal.svelte';
+  import BatchEditForm from '#lib/components/BatchEditForm.svelte';
+  import LibraryManagerModal from '#lib/components/LibraryManagerModal.svelte';
+  import MoveToLibraryModal from '#lib/components/MoveToLibraryModal.svelte';
+  import UserGuideModal from '#lib/components/UserGuideModal.svelte';
+  import { zoomLevel, activeShortcuts, activeViewStore, sidePanelWidth } from '#lib/stores/preferences';
+  import { libraryStore } from '#lib/stores/library';
+  import { dialogStore } from '#lib/stores/dialog';
+  import type { CreateBookPayload } from '#lib/types/book';
   import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from 'lucide-svelte';
 
   let activePanel: 'actions' | 'addBook' | 'editBook' | 'filter' | 'batchEdit' = 'actions';
@@ -95,7 +95,7 @@
   const multiSelectMode = bookStore.multiSelectMode;
   const bookStoreTotal = bookStore.total;
 
-  import { availableColumns } from '$lib/stores/preferences';
+  import { availableColumns } from '#lib/stores/preferences';
 
   $: availableFields = availableColumns.map(col => {
       let type: FieldType = 'text';

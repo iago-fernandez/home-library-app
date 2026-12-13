@@ -1,15 +1,15 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
     import { X, Save, Trash2, UserPlus, Shield, Plus, AlertTriangle, Pencil } from 'lucide-svelte';
-    import DropdownSelect from '$lib/components/DropdownSelect.svelte';
-    import DeleteLibraryModal from '$lib/components/DeleteLibraryModal.svelte';
-    import AutoExpandTextarea from '$lib/components/AutoExpandTextarea.svelte';
-    import { libraryStore } from '$lib/stores/library';
-    import { apiClient } from '$lib/api/client';
-    import { dialogStore } from '$lib/stores/dialog';
-    import { authStore } from '$lib/stores/auth';
-    import type { Library, LibraryMember } from '$lib/types/library';
+    import DropdownSelect from '#lib/components/DropdownSelect.svelte';
+    import DeleteLibraryModal from '#lib/components/DeleteLibraryModal.svelte';
+    import AutoExpandTextarea from '#lib/components/AutoExpandTextarea.svelte';
+    import { libraryStore } from '#lib/stores/library';
+    import { apiClient } from '#lib/api/client';
+    import { dialogStore } from '#lib/stores/dialog';
+    import { authStore } from '#lib/stores/auth';
+    import type { Library, LibraryMember } from '#lib/types/library';
 
     const dispatch = createEventDispatcher();
     export let isOpen = false;

@@ -1,10 +1,10 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
     import { X, Library as LibraryIcon } from 'lucide-svelte';
-    import { libraryStore } from '$lib/stores/library';
-    import { apiClient } from '$lib/api/client';
-    import { bookStore } from '$lib/stores/book';
+    import { libraryStore } from '#lib/stores/library';
+    import { apiClient } from '#lib/api/client';
+    import { bookStore } from '#lib/stores/book';
 
     export let isOpen = false;
     export let selectedBookIds: string[] = [];

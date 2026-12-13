@@ -1,8 +1,8 @@
 <script lang="ts">
-    import type { CreateBookPayload, Book } from '$lib/types/book';
-    import { t } from '$lib/i18n';
+    import type { CreateBookPayload, Book } from '#lib/types/book';
+    import { t } from '#lib/i18n';
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
-    import { apiClient } from '$lib/api/client';
+    import { apiClient } from '#lib/api/client';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import BookCover from './BookCover.svelte';

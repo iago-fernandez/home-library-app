@@ -2,7 +2,7 @@
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { Html5Qrcode } from 'html5-qrcode';
     import { X } from 'lucide-svelte';
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
 
     export let isOpen: boolean = false;
     

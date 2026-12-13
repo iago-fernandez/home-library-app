@@ -1,11 +1,11 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
-    import { bookStore } from '$lib/stores/book';
-    import { activeColumns, availableColumns, activeDateFormat } from '$lib/stores/preferences';
-    import { apiClient } from '$lib/api/client';
+    import { bookStore } from '#lib/stores/book';
+    import { activeColumns, availableColumns, activeDateFormat } from '#lib/stores/preferences';
+    import { apiClient } from '#lib/api/client';
     import { X, AlertTriangle, GripVertical } from 'lucide-svelte';
-    import { t } from '$lib/i18n';
-    import { formatDate } from '$lib/utils/date';
+    import { t } from '#lib/i18n';
+    import { formatDate } from '#lib/utils/date';
 
     const dispatch = createEventDispatcher();
 

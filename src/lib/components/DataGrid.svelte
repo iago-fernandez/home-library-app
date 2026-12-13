@@ -1,9 +1,9 @@
 <script lang="ts">
     import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
-    import { bookStore } from '$lib/stores/book';
-    import { t, locale } from '$lib/i18n';
-    import { activeColumns, availableColumns, zoomLevel, activeDateFormat } from '$lib/stores/preferences';
-    import { dialogStore } from '$lib/stores/dialog';
+    import { bookStore } from '#lib/stores/book';
+    import { t, locale } from '#lib/i18n';
+    import { activeColumns, availableColumns, zoomLevel, activeDateFormat } from '#lib/stores/preferences';
+    import { dialogStore } from '#lib/stores/dialog';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import {
         createSvelteTable,
@@ -16,8 +16,8 @@
     import { createEventDispatcher, onMount, afterUpdate, tick } from 'svelte';
     import { Search, ChevronUp, ChevronDown, X, CaseSensitive } from 'lucide-svelte';
     import DropdownSelect from './DropdownSelect.svelte';
-    import { formatDate } from '$lib/utils/date';
-    import { apiClient } from '$lib/api/client';
+    import { formatDate } from '#lib/utils/date';
+    import { apiClient } from '#lib/api/client';
 
     const dispatch = createEventDispatcher();
     const totalBooks = bookStore.total;

@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { t } from '$lib/i18n';
-    import { bookStore } from '$lib/stores/book';
+    import { t } from '#lib/i18n';
+    import { bookStore } from '#lib/stores/book';
     import { Info } from 'lucide-svelte';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
-    import { formSectionStates } from '$lib/stores/preferences';
+    import { formSectionStates } from '#lib/stores/preferences';
 
     export let onCancel: () => void;
 

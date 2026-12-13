@@ -1,15 +1,15 @@
 <script lang="ts">
-    import { bookStore } from '$lib/stores/book';
-    import { activeMosaicAttributes, zoomLevel } from '$lib/stores/preferences';
+    import { bookStore } from '#lib/stores/book';
+    import { activeMosaicAttributes, zoomLevel } from '#lib/stores/preferences';
     import BookCover from './BookCover.svelte';
     import { Search, ChevronUp, ChevronDown, X, CaseSensitive, Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
     import DropdownSelect from './DropdownSelect.svelte';
-    import { t, locale } from '$lib/i18n';
-    import { activeColumns, availableColumns, activeDateFormat } from '$lib/stores/preferences';
+    import { t, locale } from '#lib/i18n';
+    import { activeColumns, availableColumns, activeDateFormat } from '#lib/stores/preferences';
     import { tick, onMount, createEventDispatcher } from 'svelte';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
-    import { dialogStore } from '$lib/stores/dialog';
-    import { formatDate } from '$lib/utils/date';
+    import { dialogStore } from '#lib/stores/dialog';
+    import { formatDate } from '#lib/utils/date';
 
     $: books = $bookStore;
     const selectedIds = bookStore.selectedIds;
