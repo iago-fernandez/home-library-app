@@ -1,5 +1,5 @@
 import { writable, get, derived } from 'svelte/store';
-import type { Book, CreateBookPayload, UpdateBookPayload } from '../types/book';
+import type { Book, CreateBookPayload } from '../types/book';
 import { apiClient } from '../api/client';
 import { libraryStore } from './library';
 
