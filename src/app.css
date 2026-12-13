@@ -1,6 +1,6 @@
 :root {
     --viewport-height: 100vh;
-    /* Base theme: Slate & Steel Blue Palette */
+    /* Base theme: Slate and Steel Blue palette */
     --primary-color: #0284C7; /* Sky 600 - More greenish/slate compatible blue */
     --primary-hover: #0369A1; /* Sky 700 */
     --secondary-color: #F0F9FF; /* Sky 50 - Very light greenish blue */
@@ -41,7 +41,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     outline-offset: 2px;
 }
 
-/* Custom Premium Scrollbar */
+/* Custom scrollbar */
 ::-webkit-scrollbar {
     width: 12px;
     height: 12px;
@@ -90,7 +90,7 @@ input[type="checkbox"], input[type="radio"] {
     accent-color: var(--primary-color);
 }
 
-/* Mobile Utilities & Media Queries */
+/* Mobile utilities and media queries */
 @media (max-width: 768px) {
     .hidden-mobile {
         display: none !important;

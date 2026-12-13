@@ -1,6 +1,6 @@
 {
   "name": "home-library-app",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Frontend client for the Home Library system",
   "private": true,
   "type": "module",

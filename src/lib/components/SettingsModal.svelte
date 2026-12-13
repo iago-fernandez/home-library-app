@@ -504,7 +504,7 @@
             display: none !important;
         }
 
-        /* Make settings sections look like premium cards on mobile */
+        /* Card layout for settings sections on mobile */
         .setting-group {
             background: var(--panel-bg);
             border-radius: 12px;
