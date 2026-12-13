@@ -101,7 +101,21 @@
       let type: FieldType = 'text';
       let inputType: InputHTMLType = 'text';
       
-      const numFields = ['catalog_number', 'page_count', 'rating', 'volume_in_collection', 'volume_in_series', 'purchase_price', 'location_position', 'edition_number'];
+      const numFields = [
+          'catalog_number',
+          'page_count',
+          'rating',
+          'volume_in_collection',
+          'volume_in_series',
+          'purchase_price',
+          'location_position',
+          'edition_number',
+          'printing_number',
+          'weight',
+          'dimension_length',
+          'dimension_width',
+          'dimension_depth'
+      ];
       const yearFields = ['publish_date', 'original_publish_date'];
       const dateFields = ['purchase_date', 'date_started', 'date_finished', 'loan_date', 'expected_return_date', 'created_at', 'updated_at'];
       const boolFields = ['is_first_edition', 'is_loaned'];
@@ -992,12 +1006,14 @@
                     </button>
                   {:else if rule.inputType === 'number'}
                     <input
-                            type="number" min="1000" max="2100"
+                            type="number"
+                            min={rule.field === 'publish_date' || rule.field === 'original_publish_date' ? 1000 : undefined}
+                            max={rule.field === 'publish_date' || rule.field === 'original_publish_date' ? 2100 : undefined}
+                            step="any"
                             bind:value={rule.value}
                             placeholder="0"
                             class="rule-input"
                             on:input={triggerDebouncedFilter}
-
                     />
                   {:else if rule.inputType === 'date'}
                     <input
