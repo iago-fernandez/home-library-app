@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
     import { X, Camera } from 'lucide-svelte';
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
 
     export let isOpen: boolean = false;
     

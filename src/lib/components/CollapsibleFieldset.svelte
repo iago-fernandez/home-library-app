@@ -1,7 +1,7 @@
 <script lang="ts">
     import { slide } from 'svelte/transition';
     import { ChevronDown, ChevronRight } from 'lucide-svelte';
-    import { formSectionStates } from '$lib/stores/preferences';
+    import { formSectionStates } from '#lib/stores/preferences';
 
     export let id: string;
     export let sectionTitle: string;

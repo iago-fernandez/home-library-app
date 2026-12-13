@@ -1,6 +1,7 @@
 import { writable } from 'svelte/store';
-import { browser } from '$app/environment';
 import type { User } from '../types/auth';
+
+const browser = typeof window !== 'undefined';
 
 interface AuthState {
     token: string | null;

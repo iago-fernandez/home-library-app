@@ -1,11 +1,11 @@
 <script lang="ts">
     import '../app.css';
-    import { authStore } from '$lib/stores/auth';
-    import { apiClient } from '$lib/api/client';
-    import { t, locale, setLocale } from '$lib/i18n';
-    import { activeTheme, appThemes } from '$lib/stores/preferences';
+    import { authStore } from '#lib/stores/auth';
+    import { apiClient } from '#lib/api/client';
+    import { t, locale, setLocale } from '#lib/i18n';
+    import { activeTheme, appThemes } from '#lib/stores/preferences';
     import { Eye, EyeOff, Palette, AlertCircle } from 'lucide-svelte';
-    import ConfirmModal from '$lib/components/ConfirmModal.svelte';
+    import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 
     $: currentTheme = appThemes[$activeTheme as keyof typeof appThemes] || appThemes.sky;
     $: faviconDataUri = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='${encodeURIComponent(currentTheme.primary)}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m16 6 4 14'/><path d='M12 6v14'/><path d='M8 8v12'/><path d='M4 4v16'/></svg>`;

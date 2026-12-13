@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { t, locale, setLocale } from '$lib/i18n';
-    import { apiClient } from '$lib/api/client';
-    import { authStore } from '$lib/stores/auth';
-    import { dialogStore } from '$lib/stores/dialog';
+    import { t, locale, setLocale } from '#lib/i18n';
+    import { apiClient } from '#lib/api/client';
+    import { authStore } from '#lib/stores/auth';
+    import { dialogStore } from '#lib/stores/dialog';
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
-    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat } from '$lib/stores/preferences';
+    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat } from '#lib/stores/preferences';
     import { X, User, Sliders, Layout, Monitor, Keyboard, RotateCcw } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';

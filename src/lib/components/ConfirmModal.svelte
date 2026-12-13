@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { dialogStore } from '$lib/stores/dialog';
+    import { dialogStore } from '#lib/stores/dialog';
     import { AlertTriangle, Info } from 'lucide-svelte';
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
 
     function handleConfirm() {
         dialogStore.close(true);

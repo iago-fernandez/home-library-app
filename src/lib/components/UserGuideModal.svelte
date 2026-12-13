@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { t } from '$lib/i18n';
+    import { t } from '#lib/i18n';
     import { X, Info, Layout, BookPlus, Edit3, Search, Library, Keyboard, AlertTriangle, DownloadCloud, Camera, PenTool, Trash2, SlidersHorizontal, Users } from 'lucide-svelte';
 
     export let onClose: () => void;

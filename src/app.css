@@ -165,7 +165,7 @@ input[type="checkbox"], input[type="radio"] {
     align-items: center;
     flex-wrap: nowrap;
 }
-.rule-controls > :global(.rule-select) {
+.rule-controls > .rule-select {
     flex: 1 1 0;
     min-width: 0;
 }

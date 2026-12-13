@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { t } from '$lib/i18n';
+import { t } from '#lib/i18n';
 
 export function translateGenres(genres: string[]): string[] {
     const translations = get(t).genres;
