@@ -426,6 +426,7 @@ export const es: TranslationDictionary = {
         capturing: 'CAPTURANDO...',
         passwordPlaceholder: 'Contraseña...',
         scanBarcode: 'Escanear código',
+        cameraAccessError: 'No se pudo acceder a la cámara. Comprueba los permisos del navegador.',
         externalUrl: 'O introducir un enlace web',
         statusUnread: 'Sin leer',
         statusReading: 'Leyendo',
@@ -492,6 +493,8 @@ export const es: TranslationDictionary = {
         resetToDefaults: 'Restablecer Valores por Defecto',
         togglePassword: 'Mostrar/Ocultar Contraseña',
         autocompleteSuggestions: 'Sugerencias al escribir',
+        metadataSources: 'Fuentes de metadatos',
+        metadataSourcesDesc: 'Elige qué APIs externas se consultan al autocompletar libros. Debe quedar al menos una fuente activa.',
         disabled: 'Desactivado',
         keyboardShortcuts: 'Atajos de teclado',
         shortcutsTab: 'Atajos'

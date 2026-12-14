@@ -217,6 +217,7 @@ export interface TranslationDictionary {
         capturing: string;
         passwordPlaceholder: string;
         scanBarcode: string;
+        cameraAccessError: string;
         externalUrl: string;
         statusUnread: string;
         statusReading: string;
@@ -281,6 +282,8 @@ export interface TranslationDictionary {
         resetToDefaults: string;
         togglePassword: string;
         autocompleteSuggestions: string;
+        metadataSources: string;
+        metadataSourcesDesc: string;
         disabled: string;
         keyboardShortcuts: string;
         shortcutsTab: string;

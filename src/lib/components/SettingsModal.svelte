@@ -5,7 +5,7 @@
     import { dialogStore } from '#lib/stores/dialog';
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
-    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat } from '#lib/stores/preferences';
+    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders } from '#lib/stores/preferences';
     import { X, User, Sliders, Layout, Monitor, Keyboard, RotateCcw } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';
@@ -107,6 +107,16 @@
     function changeLanguage(e: any) {
         locale.set(e.detail.value);
     }
+
+    function toggleMetadataProvider(providerId: string) {
+        const current = $metadataProviders;
+        if (current.includes(providerId)) {
+            if (current.length <= 1) return;
+            metadataProviders.set(current.filter((id) => id !== providerId));
+        } else {
+            metadataProviders.set([...current, providerId]);
+        }
+    }
 </script>
 
 <div class="modal-overlay" role="presentation" on:mousedown|self={onClose}>
@@ -132,6 +142,7 @@
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-zoom')}>{$t.settings.zoomLevel}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-dateformat')}>{$t.settings.dateFormat || 'Date Format'}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-autocomplete')}>{$t.settings.autocompleteSuggestions}</button>
+                            <button class="nav-sub-item" on:click={() => scrollToSection('sec-metadata-sources')}>{$t.settings.metadataSources}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-shortcuts')}>{$t.settings.shortcutsTab}</button>
                         </div>
                     {/if}
@@ -294,6 +305,30 @@
                                             { value: '50', label: '50' }
                                         ]}
                                     />
+                                </div>
+                            </div>
+
+                            <div id="sec-metadata-sources" class="setting-group" style="padding-bottom: 1rem;">
+                                <div class="group-header">
+                                    <h3 class="section-title" style="margin-bottom: 4px;">{$t.settings.metadataSources}</h3>
+                                    <button class="reset-btn" style="margin-left:auto" on:click={() => metadataProviders.reset()} title={$t.settings.resetToDefaults}>
+                                        <RotateCcw size={16} />
+                                    </button>
+                                </div>
+                                <p class="setting-hint" style="margin-top: 0; margin-bottom: 12px;">{$t.settings.metadataSourcesDesc}</p>
+                                <div class="provider-grid">
+                                    {#each availableMetadataProviders as provider}
+                                        {@const enabled = $metadataProviders.includes(provider.id)}
+                                        <label class="provider-toggle" class:enabled={enabled}>
+                                            <input
+                                                type="checkbox"
+                                                checked={enabled}
+                                                disabled={enabled && $metadataProviders.length <= 1}
+                                                on:change={() => toggleMetadataProvider(provider.id)}
+                                            />
+                                            <span>{provider.label}</span>
+                                        </label>
+                                    {/each}
                                 </div>
                             </div>
 
@@ -873,5 +908,44 @@
 
     :global(.dateformat-select .select-option.selected) {
         color: #ffffff !important;
+    }
+
+    .provider-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .provider-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-color);
+        color: var(--text-main);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .provider-toggle.enabled {
+        border-color: var(--primary-color);
+        background: var(--secondary-color, var(--panel-bg));
+    }
+
+    .provider-toggle input[type='checkbox'] {
+        accent-color: var(--primary-color);
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+        .provider-grid {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
