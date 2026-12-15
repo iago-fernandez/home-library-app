@@ -154,8 +154,18 @@ export const apiClient = {
         if (!response.ok) throw new Error('Failed to batch delete');
     },
 
-    async lookupMetadata(identifier: string): Promise<BookMetadataResponse> {
-        const response = await apiFetch(`${API_BASE_URL}/lookup/metadata/${identifier}`, {
+    async lookupMetadata(
+        identifier: string,
+        options?: { sources?: string[]; lang?: string }
+    ): Promise<BookMetadataResponse> {
+        const url = buildUrl(`${API_BASE_URL}/lookup/metadata/${encodeURIComponent(identifier)}`);
+        if (options?.sources && options.sources.length > 0) {
+            url.searchParams.append('sources', options.sources.join(','));
+        }
+        if (options?.lang) {
+            url.searchParams.append('lang', options.lang);
+        }
+        const response = await apiFetch(url.toString(), {
             method: 'GET',
             headers: getHeaders()
         });
@@ -163,9 +173,18 @@ export const apiClient = {
         return response.json();
     },
 
-    async searchMetadata(query: string): Promise<BookMetadataResponse[]> {
+    async searchMetadata(
+        query: string,
+        options?: { sources?: string[]; lang?: string }
+    ): Promise<BookMetadataResponse[]> {
         const url = buildUrl(`${API_BASE_URL}/lookup/search`);
         url.searchParams.append('q', query);
+        if (options?.sources && options.sources.length > 0) {
+            url.searchParams.append('sources', options.sources.join(','));
+        }
+        if (options?.lang) {
+            url.searchParams.append('lang', options.lang);
+        }
         const response = await apiFetch(url.toString(), {
             method: 'GET',
             headers: getHeaders()
@@ -198,6 +217,16 @@ export const apiClient = {
         });
 
         if (!response.ok) throw new Error('Failed to upload cover');
+        return response.json();
+    },
+
+    async importCoverFromUrl(url: string): Promise<{ url: string }> {
+        const response = await apiFetch(`${API_BASE_URL}/upload/cover-from-url`, {
+            method: 'POST',
+            headers: getHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ url })
+        });
+        if (!response.ok) throw new Error('Failed to import cover from URL');
         return response.json();
     },
 

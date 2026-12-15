@@ -74,12 +74,17 @@ export interface PaginatedResponse {
 
 export interface BookMetadataResponse {
     isbn?: string;
+    isbn_13?: string;
+    isbn_10?: string;
+    open_library_id?: string;
+    oclc_number?: string;
     title?: string;
     authors?: string[];
     publish_date?: string;
     page_count?: number;
     cover_url?: string;
     subtitle?: string;
+    original_title?: string;
     publishers?: string[];
     physical_format?: string;
     weight?: number;
@@ -88,4 +93,8 @@ export interface BookMetadataResponse {
     dimension_depth?: number;
     subjects?: string[];
     languages?: string[];
+    description?: string;
+    series_name?: string;
+    cover_candidates?: string[];
+    sources?: string[];
 }

@@ -207,3 +207,17 @@ export const defaultShortcuts = {
 export const activeShortcuts = createGenericStore<Record<string, string>>('library_shortcuts', defaultShortcuts);
 export const sidePanelWidth = createGenericStore<number>('library_side_panel_width', 500);
 
+export const availableMetadataProviders = [
+    { id: 'google_books', label: 'Google Books' },
+    { id: 'open_library', label: 'OpenLibrary' },
+    { id: 'openbd', label: 'OpenBD (Manga)' },
+    { id: 'crossref', label: 'Crossref (Academic / ISSN)' }
+] as const;
+
+const defaultMetadataProviders = availableMetadataProviders.map(p => p.id);
+export const metadataProviders = createStore(
+    'library_metadata_providers',
+    defaultMetadataProviders,
+    defaultMetadataProviders
+);
+

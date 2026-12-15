@@ -203,6 +203,11 @@ export interface TranslationDictionary {
         fetchErrorEmpty: string;
         fetchErrorNetwork: string;
         fetchSuccess: string;
+        fetchSourcesLabel: (sources: string) => string;
+        duplicateIsbnWarning: (title: string) => string;
+        saveAndScanNext: string;
+        coverCandidatesLabel: string;
+        coverCandidateAlt: (index: number) => string;
         autofillConflictsTitle: string;
         autofillConflictsDesc: string;
         colField: string;
@@ -217,6 +222,7 @@ export interface TranslationDictionary {
         capturing: string;
         passwordPlaceholder: string;
         scanBarcode: string;
+        cameraAccessError: string;
         externalUrl: string;
         statusUnread: string;
         statusReading: string;
@@ -281,6 +287,8 @@ export interface TranslationDictionary {
         resetToDefaults: string;
         togglePassword: string;
         autocompleteSuggestions: string;
+        metadataSources: string;
+        metadataSourcesDesc: string;
         disabled: string;
         keyboardShortcuts: string;
         shortcutsTab: string;

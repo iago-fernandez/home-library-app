@@ -1,44 +1,70 @@
 <script lang="ts">
-    import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { Html5Qrcode } from 'html5-qrcode';
+    import { onDestroy, createEventDispatcher } from 'svelte';
+    import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
     import { X } from 'lucide-svelte';
     import { t } from '#lib/i18n';
 
     export let isOpen: boolean = false;
-    
+
     const dispatch = createEventDispatcher();
-    let scannerId = 'barcode-scanner-container';
+    const scannerId = 'barcode-scanner-container';
+    const supportedFormats = [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.QR_CODE
+    ];
+
     let html5QrCode: Html5Qrcode | null = null;
     let cameraError = '';
+    let hasScanned = false;
 
     $: if (isOpen && !html5QrCode) {
         cameraError = '';
-        setTimeout(startScanner, 100);
+        hasScanned = false;
+        setTimeout(startScanner, 80);
     } else if (!isOpen && html5QrCode) {
         stopScanner();
     }
 
     async function startScanner() {
+        if (!isOpen || html5QrCode) return;
         try {
-            html5QrCode = new Html5Qrcode(scannerId);
+            html5QrCode = new Html5Qrcode(scannerId, {
+                formatsToSupport: supportedFormats,
+                experimentalFeatures: {
+                    useBarCodeDetectorIfSupported: true
+                },
+                verbose: false
+            });
             await html5QrCode.start(
-                { facingMode: "environment" },
+                { facingMode: 'environment' },
                 {
-                    fps: 10,
-                    qrbox: { width: 250, height: 150 },
-                    aspectRatio: 1.0
+                    fps: 15,
+                    qrbox: (viewfinderWidth: number, viewfinderHeight: number) => ({
+                        width: Math.min(Math.floor(viewfinderWidth * 0.85), 320),
+                        height: Math.min(Math.floor(viewfinderHeight * 0.45), 180)
+                    })
                 },
                 (decodedText) => {
-                    dispatch('scan', decodedText);
+                    if (hasScanned) return;
+                    hasScanned = true;
+                    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                        navigator.vibrate(60);
+                    }
+                    dispatch('scan', decodedText.trim());
                     close();
                 },
-                (errorMessage) => {
-                    // Ignore continuous scanning errors (happens when no code is visible in the frame)
+                () => {
+                    // Ignore per-frame misses while scanning
                 }
             );
         } catch (err) {
-            console.error("Camera access error:", err);
-            cameraError = 'Could not access the camera. Please check your browser permissions.';
+            console.error('Camera access error:', err);
+            cameraError = $t.form.cameraAccessError;
+            html5QrCode = null;
         }
     }
 
