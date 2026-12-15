@@ -351,7 +351,10 @@
     }
   }
 
-  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File) {
+  let addBookFormKey = 0;
+  let autoOpenScannerOnAdd = false;
+
+  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File, scanNext = false) {
     if (isSubmitting) return;
     isSubmitting = true;
 
@@ -361,15 +364,10 @@
         payload.cover_url = uploadResponse.url;
       } else if (payload.cover_url && payload.cover_url.startsWith('http') && !payload.cover_url.includes(window.location.hostname)) {
         try {
-          const response = await fetch(payload.cover_url);
-          if (response.ok) {
-            const blob = await response.blob();
-            const file = new File([blob], "fetched-cover.jpg", { type: blob.type });
-            const uploadResponse = await apiClient.uploadCover(file);
-            payload.cover_url = uploadResponse.url;
-          }
+          const uploadResponse = await apiClient.importCoverFromUrl(payload.cover_url);
+          payload.cover_url = uploadResponse.url;
         } catch (error) {
-          console.warn("External image download failed, keeping original URL", error);
+          console.warn('Server-side cover import failed, keeping original URL', error);
         }
       }
 
@@ -377,15 +375,25 @@
         bookStore.updateBook($selectedId, payload).catch(e => {
             console.error("Failed to update book", e);
         });
+        autoOpenScannerOnAdd = false;
+        activePanel = 'actions';
       } else {
         if ($libraryStore.activeLibraryId) {
             payload.library_id = $libraryStore.activeLibraryId;
         }
-        bookStore.addBook(payload).catch(e => {
-            console.error("Failed to add book", e);
-        });
+        if (scanNext) {
+          await bookStore.addBook(payload);
+          addBookFormKey += 1;
+          autoOpenScannerOnAdd = true;
+          activePanel = 'addBook';
+        } else {
+          bookStore.addBook(payload).catch(e => {
+              console.error("Failed to add book", e);
+          });
+          autoOpenScannerOnAdd = false;
+          activePanel = 'actions';
+        }
       }
-      activePanel = 'actions';
     } catch (error) {
       console.error(error);
     } finally {
@@ -925,7 +933,14 @@
         </div>
       {:else if activePanel === 'addBook' || activePanel === 'editBook'}
         <div class="panel-content">
-          <BookForm initialData={activePanel === 'editBook' ? selectedBook : null} onCancel={handleFormCancel} onSubmit={handleFormSubmit} />
+          {#key activePanel === 'addBook' ? `add-${addBookFormKey}` : `edit-${$selectedId || ''}`}
+            <BookForm
+              initialData={activePanel === 'editBook' ? selectedBook : null}
+              autoOpenScanner={activePanel === 'addBook' && autoOpenScannerOnAdd}
+              onCancel={() => { autoOpenScannerOnAdd = false; handleFormCancel(); }}
+              onSubmit={handleFormSubmit}
+            />
+          {/key}
         </div>
       {:else if activePanel === 'batchEdit'}
         <div class="panel-content">

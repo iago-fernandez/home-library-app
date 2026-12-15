@@ -1,8 +1,11 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import type { CreateBookPayload, Book } from '#lib/types/book';
-    import { t } from '#lib/i18n';
+    import { t, locale } from '#lib/i18n';
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
     import { apiClient } from '#lib/api/client';
+    import { bookStore } from '#lib/stores/book';
+    import { metadataProviders } from '#lib/stores/preferences';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import BookCover from './BookCover.svelte';
@@ -11,21 +14,41 @@
     import CameraCaptureModal from './CameraCaptureModal.svelte';
     import AutofillCollisionModal from './AutofillCollisionModal.svelte';
     import { translateGenres } from '../utils/genreTranslator';
-    import { Search, DownloadCloud, UploadCloud, Camera } from 'lucide-svelte';
+    import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
-    export let onSubmit: (payload: CreateBookPayload, imageFile?: File) => void;
+    export let onSubmit: (payload: CreateBookPayload, imageFile?: File, scanNext?: boolean) => void;
+    export let autoOpenScanner: boolean = false;
 
     let isLookingUp = false;
     let fetchId = '';
     let fetchError = '';
     let fetchSuccess = '';
+    let fetchedSources: string[] = [];
+    let coverCandidates: string[] = [];
     let showBarcodeScanner = false;
     let showCameraCapture = false;
     let showCollisionModal = false;
     let currentConflicts: any[] = [];
     let autoFilledFields = new Set<string>();
+
+    onMount(() => {
+        if (autoOpenScanner && !initialData) {
+            showBarcodeScanner = true;
+        }
+    });
+
+    function normalizeIsbn(val?: string | null): string {
+        return (val || '').replace(/[-\s]/g, '').toUpperCase();
+    }
+
+    function selectCoverCandidate(url: string) {
+        formData.cover_url = url;
+        imagePreviewUrl = url;
+        selectedImageFile = undefined;
+        removeHighlight('cover_url');
+    }
 
     let formData: Partial<CreateBookPayload> = getInitialFormData(initialData);
     let selectedImageFile: File | undefined = undefined;
@@ -145,22 +168,35 @@
         isLookingUp = true;
         fetchError = '';
         fetchSuccess = '';
+        fetchedSources = [];
         try {
             const queryParam = fetchId.trim();
             const cleanQuery = queryParam.replace(/-/g, '').replace(/\s/g, '');
 
-            const metadata = await apiClient.lookupMetadata(queryParam);
+            const metadata = await apiClient.lookupMetadata(queryParam, {
+                sources: $metadataProviders,
+                lang: $locale
+            });
 
             if (!metadata.title && !metadata.authors) {
                 fetchError = $t.form.fetchErrorEmpty;
                 return;
             }
 
+            fetchedSources = metadata.sources || [];
+            coverCandidates =
+                metadata.cover_candidates && metadata.cover_candidates.length > 0
+                    ? metadata.cover_candidates
+                    : metadata.cover_url
+                        ? [metadata.cover_url]
+                        : [];
+
             // Map standard fields for collision
             const proposed: Record<string, any> = {};
             const labels: Record<string, string> = {
                 title: $t.form.title,
                 subtitle: $t.form.subtitle,
+                original_title: $t.form.originalTitle,
                 page_count: $t.form.pageCount,
                 book_format: $t.form.bookFormat,
                 weight: $t.form.weight,
@@ -168,29 +204,41 @@
                 dimension_width: $t.form.width,
                 dimension_depth: $t.form.depth,
                 publish_date: $t.form.pubDate,
-                cover_url: $t.form.coverImage || 'Cover Image',
+                cover_url: $t.form.coverImage,
                 authors: $t.form.authors,
                 publisher: $t.form.publisher,
                 subjects: $t.form.subjects,
                 language: $t.form.language,
-                open_library_id: 'OpenLibrary ID',
-                oclc_number: 'OCLC Number',
-                isbn_10: 'ISBN-10',
-                isbn_13: 'ISBN-13'
+                description: $t.form.description,
+                series_name: $t.form.seriesName,
+                open_library_id: $t.form.openLibraryId,
+                oclc_number: $t.form.oclcNumber,
+                isbn_10: $t.form.isbn10,
+                isbn_13: $t.form.isbn13
             };
 
             if (metadata.title) proposed.title = metadata.title;
             if (metadata.subtitle) proposed.subtitle = metadata.subtitle;
+            if (metadata.original_title) proposed.original_title = metadata.original_title;
             if (metadata.page_count) proposed.page_count = metadata.page_count;
             if (metadata.physical_format) proposed.book_format = metadata.physical_format;
             if (metadata.weight) proposed.weight = metadata.weight;
             if (metadata.dimension_length) proposed.dimension_length = metadata.dimension_length;
             if (metadata.dimension_width) proposed.dimension_width = metadata.dimension_width;
             if (metadata.dimension_depth) proposed.dimension_depth = metadata.dimension_depth;
-            
+            if (metadata.description) proposed.description = metadata.description;
+            if (metadata.series_name) proposed.series_name = metadata.series_name;
+
             if (metadata.publish_date) {
-                const parsedDate = new Date(metadata.publish_date);
-                if (!isNaN(parsedDate.getTime())) proposed.publish_date = parsedDate.getUTCFullYear().toString();
+                const yearMatch = metadata.publish_date.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
+                if (yearMatch) {
+                    proposed.publish_date = yearMatch[1];
+                } else {
+                    const parsedDate = new Date(metadata.publish_date);
+                    if (!isNaN(parsedDate.getTime())) {
+                        proposed.publish_date = parsedDate.getUTCFullYear().toString();
+                    }
+                }
             }
             if (metadata.cover_url) proposed.cover_url = metadata.cover_url;
             if (metadata.authors) proposed.authors = [...new Set([...metadata.authors])];
@@ -198,11 +246,16 @@
             if (metadata.subjects) proposed.subjects = translateGenres([...new Set([...metadata.subjects])]);
             if (metadata.languages && metadata.languages.length > 0) proposed.language = metadata.languages[0];
 
+            if (metadata.isbn_13) proposed.isbn_13 = metadata.isbn_13;
+            if (metadata.isbn_10) proposed.isbn_10 = metadata.isbn_10;
+            if (metadata.open_library_id) proposed.open_library_id = metadata.open_library_id;
+            if (metadata.oclc_number) proposed.oclc_number = metadata.oclc_number;
+
             const upperQuery = cleanQuery.toUpperCase();
-            if (upperQuery.startsWith('OL')) proposed.open_library_id = queryParam;
-            else if (upperQuery.startsWith('OCLC') || (cleanQuery.length !== 10 && cleanQuery.length !== 13)) proposed.oclc_number = queryParam.replace(/oclc/i, '');
-            else if (cleanQuery.length === 10) proposed.isbn_10 = queryParam;
-            else if (cleanQuery.length === 13) proposed.isbn_13 = queryParam;
+            if (!proposed.open_library_id && upperQuery.startsWith('OL')) proposed.open_library_id = queryParam;
+            else if (!proposed.oclc_number && (upperQuery.startsWith('OCLC') || (cleanQuery.length !== 10 && cleanQuery.length !== 13))) proposed.oclc_number = queryParam.replace(/oclc/i, '');
+            else if (!proposed.isbn_10 && cleanQuery.length === 10) proposed.isbn_10 = queryParam;
+            else if (!proposed.isbn_13 && cleanQuery.length === 13) proposed.isbn_13 = queryParam;
 
             const conflicts: any[] = [];
             
@@ -293,9 +346,9 @@
         fileInputRef.click();
     }
 
-    function handleSubmit() {
+    function handleSubmit(scanNext: boolean = false) {
         if (validateForm()) {
-            onSubmit(formData as CreateBookPayload, selectedImageFile);
+            onSubmit(formData as CreateBookPayload, selectedImageFile, scanNext);
         } else {
             // Scroll to top to see errors if any
             const firstError = document.querySelector('.input-row.error');
@@ -323,17 +376,36 @@
         delete errors.authors;
         errors = { ...errors };
     }
+
+    $: duplicateBook = (() => {
+        const i13 = normalizeIsbn(formData.isbn_13);
+        const i10 = normalizeIsbn(formData.isbn_10);
+        if (!i13 && !i10) return null;
+        return (
+            $bookStore.find((book) => {
+                if (initialData && book.id === initialData.id) return false;
+                const b13 = normalizeIsbn(book.isbn_13);
+                const b10 = normalizeIsbn(book.isbn_10);
+                return (Boolean(i13) && b13 === i13) || (Boolean(i10) && b10 === i10);
+            }) || null
+        );
+    })();
 </script>
 
 <BarcodeScannerModal bind:isOpen={showBarcodeScanner} on:scan={handleBarcodeScanned} />
 <CameraCaptureModal bind:isOpen={showCameraCapture} on:capture={handleCameraCapture} />
 <AutofillCollisionModal bind:isOpen={showCollisionModal} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
 
-<form class="book-form" novalidate on:submit|preventDefault={handleSubmit} on:input={handleInput} use:clearHighlightOnInteraction>
+<form class="book-form" novalidate on:submit|preventDefault={() => handleSubmit(false)} on:input={handleInput} use:clearHighlightOnInteraction>
     <div class="form-header">
         <h3>{initialData ? $t.form.editBook : $t.form.addNewBook}</h3>
         <div class="header-actions">
             <button type="button" class="btn-cancel" on:click={onCancel}>{$t.common.cancel}</button>
+            {#if !initialData}
+                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)}>
+                    <Camera size={14} /> {$t.form.saveAndScanNext}
+                </button>
+            {/if}
             <button type="submit" class="btn-submit">{$t.common.save}</button>
         </div>
     </div>
@@ -367,7 +439,18 @@
             {#if fetchError}
                 <div class="fetch-error-message">{fetchError}</div>
             {:else if fetchSuccess}
-                <div class="fetch-success-message">{fetchSuccess}</div>
+                <div class="fetch-success-message">
+                    <div>{fetchSuccess}</div>
+                    {#if fetchedSources.length > 0}
+                        <div class="fetch-sources-note">{$t.form.fetchSourcesLabel(fetchedSources.join(', '))}</div>
+                    {/if}
+                </div>
+            {/if}
+            {#if duplicateBook}
+                <div class="duplicate-isbn-warning" role="status">
+                    <AlertTriangle size={16} />
+                    <span>{$t.form.duplicateIsbnWarning(duplicateBook.title)}</span>
+                </div>
             {/if}
         </div>
 
@@ -421,6 +504,24 @@
                     </div>
                 </div>
             </div>
+            {#if coverCandidates.length > 1}
+                <div class="cover-candidates-section">
+                    <span class="cover-candidates-label">{$t.form.coverCandidatesLabel}</span>
+                    <div class="cover-candidates-strip">
+                        {#each coverCandidates as candidate, idx}
+                            <button
+                                type="button"
+                                class="cover-candidate-btn"
+                                class:selected={formData.cover_url === candidate && !selectedImageFile}
+                                on:click={() => selectCoverCandidate(candidate)}
+                                aria-label={$t.form.coverCandidateAlt(idx + 1)}
+                            >
+                                <img src={candidate} alt={$t.form.coverCandidateAlt(idx + 1)} loading="lazy" />
+                            </button>
+                        {/each}
+                    </div>
+                </div>
+            {/if}
         </CollapsibleFieldset>
 
         <CollapsibleFieldset id="core_metadata" sectionTitle={$t.form.coreMetadata}>
@@ -433,7 +534,7 @@
                 <label for="subtitle">{$t.form.subtitle}</label>
                 <AutoExpandTextarea id="subtitle" bind:value={formData.subtitle} autocompleteField="subtitle" />
             </div>
-            <div class="input-row">
+            <div class="input-row" class:highlight-autofill={autoFilledFields.has('original_title')}>
                 <label for="original_title">{$t.form.originalTitle}</label>
                 <AutoExpandTextarea id="original_title" bind:value={formData.original_title} autocompleteField="original_title" />
             </div>
@@ -502,7 +603,7 @@
                 <input type="number" id="volume_in_collection" bind:value={formData.volume_in_collection} min="0" />
                 {#if errors.volume_in_collection}<span class="error-text">{errors.volume_in_collection}</span>{/if}
             </div>
-            <div class="input-row">
+            <div class="input-row" class:highlight-autofill={autoFilledFields.has('series_name')}>
                 <label for="series_name">{$t.form.seriesName}</label>
                 <AutoExpandTextarea id="series_name" bind:value={formData.series_name} autocompleteField="series_name" />
             </div>
@@ -558,7 +659,7 @@
                 <label for="target_audience">{$t.form.targetAudience}</label>
                 <input type="text" id="target_audience" bind:value={formData.target_audience} />
             </div>
-            <div class="input-row">
+            <div class="input-row" class:highlight-autofill={autoFilledFields.has('description')}>
                 <label for="description">{$t.form.description}</label>
                 <AutoExpandTextarea id="description" bind:value={formData.description} />
             </div>
@@ -741,6 +842,22 @@
         color: #ffffff;
         border-color: var(--primary-color);
         font-weight: 500;
+    }
+
+    .btn-save-scan {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background-color: var(--secondary-color, var(--button-bg));
+        color: var(--primary-color);
+        border: 1px solid var(--primary-color);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .btn-save-scan:hover {
+        background-color: var(--primary-color);
+        color: #ffffff;
     }
 
     .btn-secondary {
@@ -943,13 +1060,20 @@
     @media (max-width: 768px) {
         .form-header {
             flex-shrink: 0;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-actions {
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            margin-left: auto;
         }
 
         .form-header button {
             min-height: 38px;
-            padding: 8px 14px;
-            font-size: 14px;
+            padding: 8px 12px;
+            font-size: 13px;
         }
 
         .form-scroll-area {
@@ -1085,6 +1209,82 @@
         color: #059669; /* emerald 600 */
         background-color: color-mix(in srgb, #10b981 10%, transparent);
         border: 1px solid color-mix(in srgb, #10b981 30%, transparent);
+    }
+
+    .fetch-sources-note {
+        margin-top: 4px;
+        font-size: 11px;
+        opacity: 0.85;
+    }
+
+    .duplicate-isbn-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 10px;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #b45309;
+        background-color: color-mix(in srgb, #f59e0b 12%, transparent);
+        border: 1px solid color-mix(in srgb, #f59e0b 35%, transparent);
+    }
+
+    .duplicate-isbn-warning :global(svg) {
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .cover-candidates-section {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .cover-candidates-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+    }
+
+    .cover-candidates-strip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px 6px 2px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .cover-candidate-btn {
+        flex: 0 0 auto;
+        width: 56px;
+        height: 84px;
+        padding: 0;
+        border: 2px solid var(--border-color);
+        border-radius: 4px;
+        overflow: hidden;
+        background: var(--bg-color);
+        cursor: pointer;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .cover-candidate-btn:hover {
+        border-color: var(--primary-color);
+        transform: translateY(-1px);
+    }
+
+    .cover-candidate-btn.selected {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 25%, transparent);
+    }
+
+    .cover-candidate-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
     }
 
     /* Perfectly targeted highlight that avoids double-borders on nested inputs like ChipInput */
