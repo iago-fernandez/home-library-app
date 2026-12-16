@@ -209,6 +209,7 @@ export const sidePanelWidth = createGenericStore<number>('library_side_panel_wid
 
 export const availableMetadataProviders = [
     { id: 'google_books', label: 'Google Books' },
+    { id: 'bne', label: 'Biblioteca Nacional de España (BNE)' },
     { id: 'open_library', label: 'OpenLibrary' },
     { id: 'openbd', label: 'OpenBD (Manga)' },
     { id: 'crossref', label: 'Crossref (Academic / ISSN)' }
@@ -216,7 +217,7 @@ export const availableMetadataProviders = [
 
 const defaultMetadataProviders = availableMetadataProviders.map(p => p.id);
 export const metadataProviders = createStore(
-    'library_metadata_providers',
+    'library_metadata_providers_v2',
     defaultMetadataProviders,
     defaultMetadataProviders
 );

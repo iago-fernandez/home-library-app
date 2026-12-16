@@ -3,7 +3,7 @@
     import { CameraOff } from 'lucide-svelte';
 
     export let src: string | null | undefined;
-    export let alt: string = 'Cover';
+    export let alt: string = '';
     export let objectFit: 'cover' | 'contain' = 'cover';
 
     let hasError = false;
@@ -67,7 +67,7 @@
         <img
                 use:trackImage
                 src={finalUrl}
-                {alt}
+                alt={alt || $t.grid.coverAlt}
                 loading="lazy"
                 class:loaded={isLoaded}
                 style="object-fit: {objectFit};"

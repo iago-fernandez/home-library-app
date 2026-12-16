@@ -107,13 +107,25 @@
         </button>
 
         <div class="theme-selector-container">
-            <button class="theme-toggle" aria-label="Toggle Theme Menu" on:click|stopPropagation={() => showThemeMenu = !showThemeMenu}>
+            <button class="theme-toggle" aria-label={$t.settings.theme} on:click|stopPropagation={() => showThemeMenu = !showThemeMenu}>
                 <Palette size={16} />
             </button>
             {#if showThemeMenu}
                 <div class="theme-menu">
                     {#each Object.entries(appThemes) as [key, theme]}
-                        <button class="theme-menu-item" aria-label="Select {key} theme" class:active={$activeTheme === key} on:click|stopPropagation={() => { activeTheme.set(key); showThemeMenu = false; }}>
+                        <button
+                            class="theme-menu-item"
+                            aria-label={
+                                key === 'sky' ? $t.settings.themeSky :
+                                key === 'emerald' ? $t.settings.themeEmerald :
+                                key === 'amethyst' ? $t.settings.themeAmethyst :
+                                key === 'slate' ? $t.settings.themeSlate :
+                                key === 'teal' ? $t.settings.themeTeal :
+                                key === 'amber' ? $t.settings.themeAmber : theme.name
+                            }
+                            class:active={$activeTheme === key}
+                            on:click|stopPropagation={() => { activeTheme.set(key); showThemeMenu = false; }}
+                        >
                             <div class="color-dot" style="background-color: {theme.primary};"></div>
                         </button>
                     {/each}

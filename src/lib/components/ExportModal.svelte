@@ -4,7 +4,7 @@
     import { activeColumns, availableColumns, activeDateFormat } from '#lib/stores/preferences';
     import { apiClient } from '#lib/api/client';
     import { X, AlertTriangle, GripVertical } from 'lucide-svelte';
-    import { t } from '#lib/i18n';
+    import { t, locale } from '#lib/i18n';
     import { formatDate } from '#lib/utils/date';
 
     const dispatch = createEventDispatcher();
@@ -52,10 +52,19 @@
     function getCellData(book: any, colId: string, tObj: any): string {
         if (!book) return '';
         const val = book[colId];
+        if (colId === 'read_status' && typeof val === 'string' && tObj.form) {
+            const statusMap: Record<string, string> = {
+                unread: tObj.form.statusUnread,
+                reading: tObj.form.statusReading,
+                read: tObj.form.statusRead,
+                dnf: tObj.form.statusDnf
+            };
+            return statusMap[val] || val;
+        }
         if (Array.isArray(val)) return val.join(', ');
-        if (typeof val === 'boolean') return val ? (tObj.common.yes || 'Yes') : (tObj.common.no || 'No');
+        if (typeof val === 'boolean') return val ? tObj.common.yes : tObj.common.no;
         if (val && (colId.includes('date') || colId.endsWith('_at'))) {
-            return formatDate(val, $activeDateFormat, 'en', colId);
+            return formatDate(val, $activeDateFormat, $locale || 'en', colId);
         }
         return val ? String(val) : '';
     }

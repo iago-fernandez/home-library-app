@@ -1,10 +1,11 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
+    import { t } from '#lib/i18n';
     import { ChevronDown } from 'lucide-svelte';
 
     export let options: { value: string, label: string }[] = [];
     export let value: string = '';
-    export let placeholder: string = 'Select...';
+    export let placeholder: string = '';
     export let id: string = '';
     export let customClass: string = '';
     export let direction: 'down' | 'up' = 'down';
@@ -14,7 +15,7 @@
     let isOpen = false;
     let selectElement: HTMLDivElement;
 
-    $: selectedLabel = options.find(o => o.value === value)?.label || placeholder;
+    $: selectedLabel = options.find(o => o.value === value)?.label || placeholder || $t.common.selectPlaceholder;
 
 
     let focusedIndex = -1;

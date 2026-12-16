@@ -10,6 +10,7 @@
     import { dialogStore } from '#lib/stores/dialog';
     import { authStore } from '#lib/stores/auth';
     import type { Library, LibraryMember } from '#lib/types/library';
+    import type { User } from '#lib/types/auth';
 
     const dispatch = createEventDispatcher();
     export let isOpen = false;
@@ -32,6 +33,11 @@
 
     // Members Tab
     let members: LibraryMember[] = [];
+    let availableUsers: User[] = [];
+    let isUserPickerOpen = false;
+    let highlightedUserIndex = -1;
+    let isLoadingUsers = false;
+    let userPickerCloseTimer: ReturnType<typeof setTimeout> | null = null;
     let newMemberUsername = '';
     let newMemberRole: 'editor' | 'viewer' = 'viewer';
     let memberError = '';
@@ -59,6 +65,88 @@
     $: ownedLibraries = localLibraries.filter(l => l.owner_id === $authStore.user?.id);
     $: sharedLibraries = localLibraries.filter(l => l.owner_id !== $authStore.user?.id);
     $: activeLib = localLibraries.find(l => l.id === selectedLibId);
+    $: memberIds = new Set(members.map(m => m.user_id));
+    $: filteredUsers = availableUsers.filter(u => {
+        if (u.id === $authStore.user?.id || u.username === $authStore.user?.username) return false;
+        if (memberIds.has(u.id)) return false;
+        const query = newMemberUsername.trim().toLowerCase();
+        return !query || u.username.toLowerCase().includes(query);
+    });
+    $: if (highlightedUserIndex >= filteredUsers.length) {
+        highlightedUserIndex = filteredUsers.length > 0 ? 0 : -1;
+    }
+
+    async function loadAvailableUsers() {
+        isLoadingUsers = true;
+        try {
+            availableUsers = await apiClient.listUsers('', 50);
+        } catch (e) {
+            console.error(e);
+            availableUsers = [];
+        } finally {
+            isLoadingUsers = false;
+        }
+    }
+
+    function openUserPicker() {
+        if (userPickerCloseTimer) {
+            clearTimeout(userPickerCloseTimer);
+            userPickerCloseTimer = null;
+        }
+        isUserPickerOpen = true;
+        if (availableUsers.length === 0 && !isLoadingUsers) {
+            loadAvailableUsers();
+        }
+    }
+
+    function scheduleCloseUserPicker() {
+        if (userPickerCloseTimer) clearTimeout(userPickerCloseTimer);
+        userPickerCloseTimer = setTimeout(() => {
+            isUserPickerOpen = false;
+            highlightedUserIndex = -1;
+        }, 150);
+    }
+
+    function selectUserCandidate(username: string) {
+        if (userPickerCloseTimer) {
+            clearTimeout(userPickerCloseTimer);
+            userPickerCloseTimer = null;
+        }
+        newMemberUsername = username;
+        memberError = '';
+        isUserPickerOpen = false;
+        highlightedUserIndex = -1;
+    }
+
+    function handleUserPickerKeydown(event: KeyboardEvent) {
+        if (!isUserPickerOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            openUserPicker();
+        }
+        if (event.key === 'Escape') {
+            isUserPickerOpen = false;
+            highlightedUserIndex = -1;
+            return;
+        }
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (filteredUsers.length > 0) {
+                highlightedUserIndex = (highlightedUserIndex + 1) % filteredUsers.length;
+            }
+        } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (filteredUsers.length > 0) {
+                highlightedUserIndex = (highlightedUserIndex - 1 + filteredUsers.length) % filteredUsers.length;
+            }
+        } else if (event.key === 'Enter') {
+            if (isUserPickerOpen && highlightedUserIndex >= 0 && filteredUsers[highlightedUserIndex]) {
+                event.preventDefault();
+                selectUserCandidate(filteredUsers[highlightedUserIndex].username);
+            } else if (newMemberUsername.trim()) {
+                event.preventDefault();
+                handleAddMember();
+            }
+        }
+    }
 
     async function loadMembers() {
         if (!selectedLibId) return;
@@ -67,6 +155,10 @@
         } catch (e) {
             console.error(e);
             members = []; // might be unauthorized
+        }
+        const targetLib = localLibraries.find(l => l.id === selectedLibId);
+        if (targetLib && targetLib.owner_id === $authStore.user?.id) {
+            await loadAvailableUsers();
         }
     }
 
@@ -117,9 +209,9 @@
         } catch(e) {
             console.error(e);
             dialogStore.confirm({
-                title: 'Error',
-                message: 'Failed to update library details.',
-                confirmText: 'OK',
+                title: $t.common.error,
+                message: $t.libraryManager.updateError,
+                confirmText: $t.common.ok,
                 cancelText: ''
             });
         }
@@ -128,13 +220,13 @@
     async function handleDeleteWithPassword(event: CustomEvent<string>, id: string) {
         const password = event.detail;
         if (!password) {
-            deleteLibError = 'Password is required';
+            deleteLibError = $t.settings.passwordRequired;
             return;
         }
         try {
             if ($authStore.user) {
                 const isValid = await apiClient.login({ username: $authStore.user.username, password });
-                if (!isValid) throw new Error('Invalid password');
+                if (!isValid) throw new Error($t.settings.invalidPassword);
             }
             await apiClient.deleteLibrary(id);
             await libraryStore.fetchLibraries();
@@ -142,20 +234,23 @@
             if (selectedLibId === id) selectedLibId = localLibraries.length > 0 ? localLibraries[0].id : null;
             showDeleteLibConfirm = false;
             deleteLibError = '';
-        } catch(e: any) {
-            deleteLibError = e.message || 'Invalid password';
+        } catch (e: any) {
+            deleteLibError = $t.settings.invalidPassword;
         }
     }
 
     async function handleAddMember() {
-        if (!selectedLibId || !newMemberUsername.trim()) return;
+        const trimmedUsername = newMemberUsername.trim();
+        if (!selectedLibId || !trimmedUsername) return;
         memberError = '';
-        if (newMemberUsername === $authStore.user?.username) {
+        isUserPickerOpen = false;
+        highlightedUserIndex = -1;
+        if (trimmedUsername === $authStore.user?.username) {
             memberError = $t.libraryManager?.cannotAddSelf || 'You cannot add yourself.';
             return;
         }
         try {
-            await apiClient.addLibraryMember(selectedLibId, { username: newMemberUsername, role: newMemberRole });
+            await apiClient.addLibraryMember(selectedLibId, { username: trimmedUsername, role: newMemberRole });
             newMemberUsername = '';
             await loadMembers();
         } catch (e: any) {
@@ -196,7 +291,7 @@
         <div class="modal-content">
             <header class="modal-header">
                 <h2>{$t.libraryManager?.title || 'Manage Libraries'}</h2>
-                <button class="close-btn" on:click={close} aria-label="Close"><X size={20} /></button>
+                <button class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
             </header>
 
             <div class="modal-body">
@@ -306,7 +401,39 @@
                                 {#if activeLib.owner_id === $authStore.user?.id}
                                     <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px;">
                                         <div class="add-member-bar" style="margin-bottom: 0;">
-                                            <input type="text" bind:value={newMemberUsername} on:input={() => memberError = ''} placeholder={$t.libraryManager?.memberUsername || 'Username'} class="form-input" style="margin-bottom: 0; min-width: 0;" />
+                                            <div class="user-picker">
+                                                <input
+                                                    type="text"
+                                                    bind:value={newMemberUsername}
+                                                    on:focus={openUserPicker}
+                                                    on:blur={scheduleCloseUserPicker}
+                                                    on:keydown={handleUserPickerKeydown}
+                                                    on:input={() => { memberError = ''; openUserPicker(); }}
+                                                    placeholder={$t.libraryManager?.searchUserPlaceholder || $t.libraryManager?.memberUsername || 'Username'}
+                                                    class="form-input user-picker-input"
+                                                    autocomplete="off"
+                                                />
+                                                {#if isUserPickerOpen}
+                                                    <div class="user-picker-menu">
+                                                        {#if filteredUsers.length > 0}
+                                                            {#each filteredUsers as candidate, idx (candidate.id)}
+                                                                <button
+                                                                    type="button"
+                                                                    class="user-picker-option"
+                                                                    class:highlighted={idx === highlightedUserIndex}
+                                                                    on:mousedown|preventDefault={() => selectUserCandidate(candidate.username)}
+                                                                >
+                                                                    {candidate.username}
+                                                                </button>
+                                                            {/each}
+                                                        {:else if !isLoadingUsers}
+                                                            <div class="user-picker-empty">
+                                                                {$t.libraryManager?.noUsersAvailable || 'No available users found'}
+                                                            </div>
+                                                        {/if}
+                                                    </div>
+                                                {/if}
+                                            </div>
                                             <DropdownSelect
                                                 value={newMemberRole}
                                                 on:change={(e) => newMemberRole = e.detail.value}
@@ -353,7 +480,7 @@
                                                 {:else}
                                                     <span class="role-badge" class:owner={member.role === 'owner'} class:editor={member.role === 'editor'}>
                                                         {#if member.role === 'owner'} <Shield size={12} style="margin-right: 4px;" /> {/if}
-                                                        {member.role === 'viewer' ? ($t.libraryManager?.roleViewer || 'Viewer') : (member.role === 'editor' ? ($t.libraryManager?.roleEditor || 'Editor') : 'Owner')}
+                                                        {member.role === 'viewer' ? $t.libraryManager.roleViewer : (member.role === 'editor' ? $t.libraryManager.roleEditor : $t.libraryManager.roleOwner)}
                                                     </span>
                                                 {/if}
                                             </li>
@@ -486,7 +613,7 @@
         transition: all 0.15s ease; color: var(--text-main); font-weight: 500;
         font-size: 0.9rem;
     }
-    .lib-item:hover { background: var(--hover-color, #eee); }
+    .lib-item:hover { background: var(--button-hover); }
     .lib-item.active { background: var(--primary-color); color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
     .lib-item.shared { border-left: 3px solid transparent; }
     .lib-item.shared.active { border-left-color: rgba(255,255,255,0.5); }
@@ -548,6 +675,58 @@
         display: flex; gap: 12px; margin-bottom: 24px; align-items: stretch;
         background: var(--bg-color); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);
     }
+
+    .user-picker {
+        position: relative;
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
+    .user-picker-input {
+        margin-bottom: 0;
+        min-width: 0;
+    }
+
+    .user-picker-menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        max-height: 200px;
+        overflow-y: auto;
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        z-index: 30;
+        padding: 4px;
+    }
+
+    .user-picker-option {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 10px;
+        font-size: 0.9rem;
+        color: var(--text-main);
+        cursor: pointer;
+    }
+
+    .user-picker-option:hover,
+    .user-picker-option.highlighted {
+        background: var(--button-hover);
+        color: var(--primary-color);
+    }
+
+    .user-picker-empty {
+        padding: 10px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-align: center;
+    }
     
     .members-container { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
     .member-list { list-style: none; padding: 0; margin: 0; background: var(--panel-bg); }
@@ -560,7 +739,7 @@
     .member-name { font-weight: 500; color: var(--text-main); }
     
     .role-badge {
-        font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; background: var(--hover-color);
+        font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; background: var(--button-hover);
         color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;
         display: flex; align-items: center;
     }
@@ -569,12 +748,13 @@
     
     .btn-icon { background: none; border: none; cursor: pointer; padding: 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
     .btn-icon.danger { color: #ff4d4f; }
-    .btn-icon:hover { background: var(--hover-color); }
+    .btn-icon:hover { background: var(--button-hover); }
     
-    :global(.member-dropdown) {
-        width: 140px;
+    .add-member-bar :global(.custom-select.member-dropdown) {
+        flex: 0 0 124px;
+        width: 124px;
     }
-    :global(.member-dropdown .select-button) {
+    .add-member-bar :global(.custom-select.member-dropdown .select-button) {
         padding: 8px 12px;
         background: var(--input-bg, #fff);
         border: 1px solid var(--border-color);
@@ -583,7 +763,7 @@
         height: 37px;
     }
 
-    :global(.member-role-dropdown) {
+    :global(.custom-select.member-role-dropdown) {
         width: 120px;
     }
     :global(.member-role-dropdown .select-button) {
@@ -593,6 +773,23 @@
         border-radius: 4px;
         font-size: 0.85rem;
         height: 28px;
+    }
+
+    @media (max-width: 600px) {
+        .add-member-bar {
+            flex-direction: column;
+        }
+        .user-picker {
+            flex: 0 0 auto;
+            width: 100%;
+        }
+        .add-member-bar :global(.custom-select.member-dropdown) {
+            flex: 0 0 auto;
+            width: 100%;
+        }
+        .add-member-bar .btn-primary {
+            width: 100%;
+        }
     }
 
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }

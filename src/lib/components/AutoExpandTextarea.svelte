@@ -62,7 +62,7 @@
 </script>
 
 <div class="textarea-wrapper" bind:this={containerElement}>
-    <div class="textarea-container" data-replicated-value={(value || '') + ' '}>
+    <div class="textarea-container" data-replicated-value={(value || '') + '\n'}>
         <textarea
                 {id}
                 bind:value
@@ -114,7 +114,8 @@
         border: 1px solid transparent;
         font-family: inherit;
         font-size: 13px;
-        line-height: normal;
+        line-height: 1.45;
+        overflow-wrap: break-word;
         word-break: break-word;
         min-height: 35px;
         box-sizing: border-box;
@@ -128,7 +129,9 @@
         border-radius: 4px;
         font-family: inherit;
         font-size: 13px;
-        line-height: normal;
+        line-height: 1.45;
+        overflow-wrap: break-word;
+        word-break: break-word;
         box-sizing: border-box;
         background-color: var(--panel-bg, #ffffff);
         color: var(--text-main, #334155);
