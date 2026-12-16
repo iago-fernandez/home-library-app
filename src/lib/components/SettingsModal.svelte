@@ -38,7 +38,7 @@
     async function handleUpdateProfile() {
         if (!accountUsername) return;
         if (accountPassword && accountPassword !== confirmPassword) {
-            accountError = 'Passwords do not match';
+            accountError = $t.auth.passwordsMismatch;
             return;
         }
         accountError = '';
@@ -50,7 +50,7 @@
             confirmPassword = '';
             setTimeout(() => accountSuccess = false, 3000);
         } catch (e: any) {
-            accountError = e.message;
+            accountError = $t.settings.accountUpdateError;
         }
     }
 
@@ -62,7 +62,7 @@
     async function executeDeleteAccount(event: CustomEvent<string>) {
         const pwd = event.detail;
         if (!pwd) {
-            deleteError = 'Password is required';
+            deleteError = $t.settings.passwordRequired;
             return;
         }
         
@@ -70,14 +70,14 @@
             // Re-authenticate to ensure they know the password
             if ($authStore.user) {
                 const isValid = await apiClient.login({ username: $authStore.user.username, password: pwd });
-                if (!isValid) throw new Error('Invalid password');
+                if (!isValid) throw new Error($t.settings.invalidPassword);
             }
             
             await apiClient.deleteAccount();
             showDeleteConfirm = false;
             onClose();
         } catch (e: any) {
-            deleteError = e.message || 'Invalid password';
+            deleteError = $t.settings.invalidPassword;
         }
     }
 
@@ -326,7 +326,7 @@
                                                 disabled={enabled && $metadataProviders.length <= 1}
                                                 on:change={() => toggleMetadataProvider(provider.id)}
                                             />
-                                            <span>{provider.label}</span>
+                                            <span>{$t.settings.metadataProviderLabels[provider.id] || provider.label}</span>
                                         </label>
                                     {/each}
                                 </div>

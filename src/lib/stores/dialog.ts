@@ -1,4 +1,5 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
+import { t } from '#lib/i18n';
 
 export interface ConfirmDialogOptions {
     title: string;
@@ -25,7 +26,7 @@ function createDialogStore() {
         subscribe,
         confirm: (options: ConfirmDialogOptions | string): Promise<boolean> => {
             return new Promise((resolve) => {
-                const parsedOptions = typeof options === 'string' ? { title: 'Confirm', message: options } : options;
+                const parsedOptions = typeof options === 'string' ? { title: get(t).common.confirm, message: options } : options;
                 set({
                     isOpen: true,
                     title: parsedOptions.title,

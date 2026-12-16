@@ -260,6 +260,18 @@ export const apiClient = {
         return response.json();
     },
 
+    async listUsers(query?: string, limit = 25): Promise<User[]> {
+        const params = new URLSearchParams();
+        if (query && query.trim()) {
+            params.set('q', query.trim());
+        }
+        params.set('limit', String(limit));
+        const url = `${API_BASE_URL}/users?${params.toString()}`;
+        const response = await apiFetch(url, { headers: getHeaders() });
+        if (!response.ok) throw new Error('Failed to list users');
+        return response.json();
+    },
+
     async deleteAccount(): Promise<void> {
         const response = await apiFetch(`${API_BASE_URL}/users/me`, {
             method: 'DELETE',

@@ -31,7 +31,7 @@
         <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
             <div class="modal-header">
                 <h3>{$t.form.autofillConflictsTitle}</h3>
-                <button class="btn-close" on:click={close} aria-label="Close">
+                <button class="btn-close" on:click={close} aria-label={$t.common.close}>
                     <X size={20} />
                 </button>
             </div>
@@ -57,7 +57,7 @@
                                         <input type="checkbox" bind:checked={conflict.apply} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
-                                    <td class="old-val">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || '(Empty)'}</td>
+                                    <td class="old-val">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</td>
                                     <td class="new-val">{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
                                 </tr>
                             {/each}

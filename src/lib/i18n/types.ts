@@ -33,6 +33,11 @@ export interface TranslationDictionary {
         emptyLibrary: string;
         yes: string;
         no: string;
+        error: string;
+        ok: string;
+        empty: string;
+        selectPlaceholder: string;
+        menu: string;
         showingBooksSingular: string;
         showingBooksPlural: (count: number) => string;
     };
@@ -294,6 +299,10 @@ export interface TranslationDictionary {
         shortcutsTab: string;
         dangerZone: string;
         deleteAccountDesc: string;
+        passwordRequired: string;
+        invalidPassword: string;
+        accountUpdateError: string;
+        metadataProviderLabels: Record<string, string>;
     };
     batchEdit: {
         title: string;
@@ -321,12 +330,16 @@ export interface TranslationDictionary {
         confirmDeleteLibrary: string;
         roleViewer: string;
         roleEditor: string;
+        roleOwner: string;
         addMember: string;
         memberUsername: string;
+        searchUserPlaceholder: string;
+        noUsersAvailable: string;
         memberError: string;
         noMembers: string;
         removeMember: string;
         cannotAddSelf: string;
+        updateError: string;
     };
     modals: {
         moveToLibrary: {

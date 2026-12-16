@@ -177,8 +177,17 @@
             return formatDate(val, $activeDateFormat, $locale || 'en', attrId);
         }
 
+        if (attrId === 'read_status' && typeof val === 'string') {
+            const statusMap: Record<string, string> = {
+                unread: $t.form.statusUnread,
+                reading: $t.form.statusReading,
+                read: $t.form.statusRead,
+                dnf: $t.form.statusDnf
+            };
+            return statusMap[val] || val;
+        }
         if (Array.isArray(val)) return val.join(', ');
-        if (typeof val === 'boolean') return val ? 'Yes' : 'No';
+        if (typeof val === 'boolean') return val ? $t.common.yes : $t.common.no;
         if (val === null || val === undefined || val === '') return '';
         return String(val);
     }

@@ -735,7 +735,7 @@
         class="mobile-top-btn mobile-menu-btn"
         class:active={mobileNavOpen}
         on:click|stopPropagation={() => mobileNavOpen = !mobileNavOpen}
-        aria-label="Toggle Menu"
+        aria-label={$t.common.menu}
         aria-expanded={mobileNavOpen}
       >
         {#if mobileNavOpen}
@@ -1104,20 +1104,21 @@
     gap: 8px;
   }
 
-  .library-manage-btn {
+  .icon-btn.library-manage-btn {
     background: transparent;
     border: none;
     cursor: pointer;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.9);
     display: flex;
     padding: 4px;
     border-radius: 4px;
     transition: color 0.15s ease, background-color 0.15s ease;
   }
 
-  .library-manage-btn:hover {
+  .icon-btn.library-manage-btn:hover:not(:disabled) {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.14);
+    border-color: transparent;
+    background-color: rgba(255, 255, 255, 0.16);
   }
 
   .menu-bar {
