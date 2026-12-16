@@ -940,6 +940,7 @@
         accent-color: var(--primary-color);
         width: 16px;
         height: 16px;
+        flex-shrink: 0;
         cursor: pointer;
     }
 

@@ -203,11 +203,11 @@ export interface TranslationDictionary {
         fetchErrorEmpty: string;
         fetchErrorNetwork: string;
         fetchSuccess: string;
-        fetchSourcesLabel: (sources: string) => string;
         duplicateIsbnWarning: (title: string) => string;
         saveAndScanNext: string;
         coverCandidatesLabel: string;
         coverCandidateAlt: (index: number) => string;
+        previewCover: string;
         autofillConflictsTitle: string;
         autofillConflictsDesc: string;
         colField: string;

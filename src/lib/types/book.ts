@@ -80,6 +80,7 @@ export interface BookMetadataResponse {
     oclc_number?: string;
     title?: string;
     authors?: string[];
+    translators?: string[];
     publish_date?: string;
     page_count?: number;
     cover_url?: string;
@@ -93,6 +94,7 @@ export interface BookMetadataResponse {
     dimension_depth?: number;
     subjects?: string[];
     languages?: string[];
+    original_language?: string;
     description?: string;
     series_name?: string;
     cover_candidates?: string[];

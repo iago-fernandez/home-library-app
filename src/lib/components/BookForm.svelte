@@ -14,7 +14,7 @@
     import CameraCaptureModal from './CameraCaptureModal.svelte';
     import AutofillCollisionModal from './AutofillCollisionModal.svelte';
     import { translateGenres } from '../utils/genreTranslator';
-    import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle } from 'lucide-svelte';
+    import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle, X } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
@@ -25,8 +25,9 @@
     let fetchId = '';
     let fetchError = '';
     let fetchSuccess = '';
-    let fetchedSources: string[] = [];
     let coverCandidates: string[] = [];
+    let hoveredCoverUrl: string | null = null;
+    let showCoverLightbox = false;
     let showBarcodeScanner = false;
     let showCameraCapture = false;
     let showCollisionModal = false;
@@ -54,6 +55,8 @@
     let selectedImageFile: File | undefined = undefined;
     let imagePreviewUrl: string = formData.cover_url || '';
     let fileInputRef: HTMLInputElement;
+
+    $: activePreviewUrl = hoveredCoverUrl || imagePreviewUrl;
 
     let errors: Record<string, string> = {};
 
@@ -168,7 +171,7 @@
         isLookingUp = true;
         fetchError = '';
         fetchSuccess = '';
-        fetchedSources = [];
+        hoveredCoverUrl = null;
         try {
             const queryParam = fetchId.trim();
             const cleanQuery = queryParam.replace(/-/g, '').replace(/\s/g, '');
@@ -183,7 +186,6 @@
                 return;
             }
 
-            fetchedSources = metadata.sources || [];
             coverCandidates =
                 metadata.cover_candidates && metadata.cover_candidates.length > 0
                     ? metadata.cover_candidates
@@ -206,9 +208,11 @@
                 publish_date: $t.form.pubDate,
                 cover_url: $t.form.coverImage,
                 authors: $t.form.authors,
+                translators: $t.form.translators,
                 publisher: $t.form.publisher,
                 subjects: $t.form.subjects,
                 language: $t.form.language,
+                original_language: $t.form.origLanguage,
                 description: $t.form.description,
                 series_name: $t.form.seriesName,
                 open_library_id: $t.form.openLibraryId,
@@ -242,9 +246,11 @@
             }
             if (metadata.cover_url) proposed.cover_url = metadata.cover_url;
             if (metadata.authors) proposed.authors = [...new Set([...metadata.authors])];
+            if (metadata.translators && metadata.translators.length > 0) proposed.translators = [...new Set(metadata.translators)];
             if (metadata.publishers && metadata.publishers.length > 0) proposed.publisher = metadata.publishers[0];
             if (metadata.subjects) proposed.subjects = translateGenres([...new Set([...metadata.subjects])]);
             if (metadata.languages && metadata.languages.length > 0) proposed.language = metadata.languages[0];
+            if (metadata.original_language) proposed.original_language = metadata.original_language;
 
             if (metadata.isbn_13) proposed.isbn_13 = metadata.isbn_13;
             if (metadata.isbn_10) proposed.isbn_10 = metadata.isbn_10;
@@ -392,9 +398,27 @@
     })();
 </script>
 
+<svelte:window on:keydown={(e) => e.key === 'Escape' && showCoverLightbox && (showCoverLightbox = false)} />
+
 <BarcodeScannerModal bind:isOpen={showBarcodeScanner} on:scan={handleBarcodeScanned} />
 <CameraCaptureModal bind:isOpen={showCameraCapture} on:capture={handleCameraCapture} />
 <AutofillCollisionModal bind:isOpen={showCollisionModal} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
+
+{#if showCoverLightbox && activePreviewUrl}
+    <div class="cover-lightbox-backdrop" role="presentation" on:click|self={() => (showCoverLightbox = false)}>
+        <div class="cover-lightbox-content" role="dialog" aria-modal="true" aria-label={$t.form.previewCover}>
+            <button
+                type="button"
+                class="cover-lightbox-close"
+                on:click={() => (showCoverLightbox = false)}
+                aria-label={$t.common.close}
+            >
+                <X size={20} />
+            </button>
+            <img src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+        </div>
+    </div>
+{/if}
 
 <form class="book-form" novalidate on:submit|preventDefault={() => handleSubmit(false)} on:input={handleInput} use:clearHighlightOnInteraction>
     <div class="form-header">
@@ -439,12 +463,7 @@
             {#if fetchError}
                 <div class="fetch-error-message">{fetchError}</div>
             {:else if fetchSuccess}
-                <div class="fetch-success-message">
-                    <div>{fetchSuccess}</div>
-                    {#if fetchedSources.length > 0}
-                        <div class="fetch-sources-note">{$t.form.fetchSourcesLabel(fetchedSources.join(', '))}</div>
-                    {/if}
-                </div>
+                <div class="fetch-success-message">{fetchSuccess}</div>
             {/if}
             {#if duplicateBook}
                 <div class="duplicate-isbn-warning" role="status">
@@ -477,9 +496,21 @@
 
         <CollapsibleFieldset id="cover_image" sectionTitle={$t.form.coverImage}>
             <div class="cover-upload-container">
-                <div class="cover-preview" class:has-image={!!imagePreviewUrl}>
-                    <BookCover src={imagePreviewUrl} alt={$t.form.coverPreviewAlt} />
-                </div>
+                {#if activePreviewUrl}
+                    <button
+                        type="button"
+                        class="cover-preview has-image interactive"
+                        on:click={() => (showCoverLightbox = true)}
+                        aria-label={$t.form.previewCover}
+                        title={$t.form.previewCover}
+                    >
+                        <BookCover src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+                    </button>
+                {:else}
+                    <div class="cover-preview">
+                        <BookCover src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+                    </div>
+                {/if}
                 <div class="cover-actions">
                     <input
                             type="file"
@@ -514,6 +545,10 @@
                                 class="cover-candidate-btn"
                                 class:selected={formData.cover_url === candidate && !selectedImageFile}
                                 on:click={() => selectCoverCandidate(candidate)}
+                                on:mouseenter={() => (hoveredCoverUrl = candidate)}
+                                on:mouseleave={() => (hoveredCoverUrl = null)}
+                                on:focus={() => (hoveredCoverUrl = candidate)}
+                                on:blur={() => (hoveredCoverUrl = null)}
                                 aria-label={$t.form.coverCandidateAlt(idx + 1)}
                             >
                                 <img src={candidate} alt={$t.form.coverCandidateAlt(idx + 1)} loading="lazy" />
@@ -543,7 +578,7 @@
                 <ChipInput id="authors" bind:values={formData.authors} placeholder="..." autocompleteField="authors" />
                 {#if errors.authors}<span class="error-text">{errors.authors}</span>{/if}
             </div>
-            <div class="input-row">
+            <div class="input-row" class:highlight-autofill={autoFilledFields.has('translators')}>
                 <label for="translators">{$t.form.translators}</label>
                 <ChipInput id="translators" bind:values={formData.translators} placeholder="..." autocompleteField="translators" />
             </div>
@@ -640,7 +675,7 @@
                 <label for="language">{$t.form.language}</label>
                 <AutoExpandTextarea id="language" bind:value={formData.language} autocompleteField="language" />
             </div>
-            <div class="input-row">
+            <div class="input-row" class:highlight-autofill={autoFilledFields.has('original_language')}>
                 <label for="original_language">{$t.form.origLanguage}</label>
                 <AutoExpandTextarea id="original_language" bind:value={formData.original_language} autocompleteField="original_language" />
             </div>
@@ -930,6 +965,7 @@
         transition: all 0.2s;
         font-family: inherit;
         font-weight: 500;
+        white-space: nowrap;
         flex: 1;
     }
 
@@ -995,8 +1031,9 @@
     }
 
     .cover-preview {
-        width: 80px;
-        height: 120px;
+        width: 92px;
+        height: 138px;
+        padding: 0;
         background-color: var(--bg-color);
         border-radius: 4px;
         border: 1px dashed var(--accent-color);
@@ -1011,6 +1048,17 @@
     .cover-preview.has-image {
         border-style: solid;
         border-color: var(--border-color);
+    }
+
+    .cover-preview.interactive {
+        cursor: zoom-in;
+        transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cover-preview.interactive:hover {
+        border-color: var(--primary-color);
+        transform: scale(1.02);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     }
 
     .cover-actions {
@@ -1096,7 +1144,7 @@
         .btn-scan,
         .btn-autofill {
             min-height: 40px;
-            flex: 1 1 140px;
+            flex: 1 1 165px;
         }
 
         .cover-upload-container {
@@ -1211,12 +1259,6 @@
         border: 1px solid color-mix(in srgb, #10b981 30%, transparent);
     }
 
-    .fetch-sources-note {
-        margin-top: 4px;
-        font-size: 11px;
-        opacity: 0.85;
-    }
-
     .duplicate-isbn-warning {
         display: flex;
         align-items: flex-start;
@@ -1259,8 +1301,8 @@
 
     .cover-candidate-btn {
         flex: 0 0 auto;
-        width: 56px;
-        height: 84px;
+        width: 64px;
+        height: 96px;
         padding: 0;
         border: 2px solid var(--border-color);
         border-radius: 4px;
@@ -1285,6 +1327,58 @@
         height: 100%;
         object-fit: cover;
         display: block;
+    }
+
+    .cover-lightbox-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2500;
+        background: rgba(15, 23, 42, 0.82);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+
+    .cover-lightbox-content {
+        position: relative;
+        max-width: min(88vw, 400px);
+        max-height: 82vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cover-lightbox-content img {
+        max-width: 100%;
+        max-height: 80vh;
+        border-radius: 8px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+        display: block;
+        background: var(--panel-bg);
+    }
+
+    .cover-lightbox-close {
+        position: absolute;
+        top: -12px;
+        right: -12px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--border-color);
+        background: var(--panel-bg);
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .cover-lightbox-close:hover {
+        color: var(--danger-color);
     }
 
     /* Perfectly targeted highlight that avoids double-borders on nested inputs like ChipInput */

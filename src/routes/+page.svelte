@@ -1108,10 +1108,16 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: var(--text-muted);
+    color: rgba(255, 255, 255, 0.85);
     display: flex;
     padding: 4px;
     border-radius: 4px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .library-manage-btn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
   }
 
   .menu-bar {
