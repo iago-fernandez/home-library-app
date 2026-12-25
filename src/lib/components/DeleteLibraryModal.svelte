@@ -50,6 +50,7 @@
                 bind:value={password} 
                 class="password-input" 
                 placeholder={$t.form.passwordPlaceholder}
+                autocomplete="current-password"
                 on:keydown={(e) => e.key === 'Enter' && handleConfirm()}
             />
             {#if error}

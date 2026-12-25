@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
     import { bookStore } from '#lib/stores/book';
+    import { canEditActiveLibrary } from '#lib/stores/library';
     import { t, locale } from '#lib/i18n';
     import { activeColumns, availableColumns, zoomLevel, activeDateFormat, columnSizes } from '#lib/stores/preferences';
     import { dialogStore } from '#lib/stores/dialog';
@@ -91,8 +92,18 @@
         return 'text';
     }
 
+    const PERSONAL_EDITABLE_FIELDS = new Set([
+        'read_status',
+        'rating',
+        'personal_notes',
+        'reading_notes',
+        'date_started',
+        'date_finished'
+    ]);
+
     function startEdit(bookId: string, colId: string, value: any) {
         if (['cover_url', 'catalog_number', 'created_at', 'updated_at'].includes(colId)) return;
+        if (!$canEditActiveLibrary && !PERSONAL_EDITABLE_FIELDS.has(colId)) return;
         editingCellId = `${bookId}-${colId}`;
         
         const type = getInputType(colId);

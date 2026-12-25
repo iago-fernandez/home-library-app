@@ -14,8 +14,10 @@
     let isSubmitting = false;
     let errorMessage = '';
 
-    // Filter out current active library
-    $: availableLibraries = $libraryStore.libraries.filter(l => l.id !== $libraryStore.activeLibraryId);
+    // Filter out current active library and read-only shared libraries
+    $: availableLibraries = $libraryStore.libraries.filter(
+        l => l.id !== $libraryStore.activeLibraryId && (l.role === 'owner' || l.role === 'editor')
+    );
 
     async function handleMove() {
         if (!targetLibraryId || selectedBookIds.length === 0) return;
@@ -25,8 +27,8 @@
             for (const id of selectedBookIds) {
                 await apiClient.patchBook(id, { library_id: targetLibraryId });
             }
-            // Once moved, reload books in the current library (they will disappear from current view)
-            await bookStore.resetAndLoad();
+            await bookStore.loadBooks(true);
+            await libraryStore.fetchLibraries();
             bookStore.clearSelection();
             close();
         } catch (e: any) {

@@ -340,6 +340,36 @@ export interface TranslationDictionary {
         removeMember: string;
         cannotAddSelf: string;
         updateError: string;
+        ownerLabel: string;
+        booksCountSingular: string;
+        booksCountPlural: (count: number) => string;
+        duplicateNameError: string;
+        createError: string;
+        selectUserPlaceholder: string;
+        leaveLibrary: string;
+        leaveLibraryDesc: string;
+        leaveLibraryConfirm: (name: string) => string;
+        leaveLibraryError: string;
+        transferTitle: string;
+        transferDesc: string;
+        transferTargetUser: string;
+        transferKeepEditor: string;
+        transferPasswordLabel: string;
+        transferBtn: string;
+        transferSuccess: string;
+        transferConflictError: string;
+        transferError: string;
+        duplicatesTab: string;
+        duplicatesDesc: string;
+        duplicatesEmpty: string;
+        duplicatesError: string;
+        duplicatesRefresh: string;
+        duplicateReasonIsbn13: string;
+        duplicateReasonIsbn10: string;
+        duplicateReasonTitleAuthor: string;
+        viewInLibrary: string;
+        readOnlyBadge: string;
+        sharedBy: (owner: string) => string;
     };
     modals: {
         moveToLibrary: {

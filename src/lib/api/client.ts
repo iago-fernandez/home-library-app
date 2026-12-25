@@ -1,6 +1,14 @@
 import type { Book, CreateBookPayload, UpdateBookPayload, PaginatedResponse, BookMetadataResponse } from '../types/book';
 import type { AuthRequest, AuthResponse, User, UserPreferences } from '../types/auth';
-import type { Library, CreateLibraryPayload, UpdateLibraryPayload, LibraryMember, ShareLibraryPayload } from '../types/library';
+import type {
+    Library,
+    CreateLibraryPayload,
+    UpdateLibraryPayload,
+    TransferLibraryPayload,
+    LibraryMember,
+    ShareLibraryPayload,
+    DuplicateGroup
+} from '../types/library';
 import { sanitizeBookPayload } from './sanitizer';
 import { authStore } from '../stores/auth';
 import { get } from 'svelte/store';
@@ -22,9 +30,23 @@ function getHeaders(customHeaders: Record<string, string> = {}): Record<string, 
     return headers;
 }
 
-async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+export class ApiError extends Error {
+    status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+    }
+}
+
+async function apiFetch(
+    url: string,
+    options: RequestInit = {},
+    suppressAuthLogout = false
+): Promise<Response> {
     const response = await fetch(url, options);
-    if (response.status === 401) {
+    if (response.status === 401 && !suppressAuthLogout) {
         authStore.set({ token: null, user: null });
     }
     return response;
@@ -324,7 +346,10 @@ export const apiClient = {
             headers: getHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload)
         });
-        if (!response.ok) throw new Error('Failed to create library');
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to create library', response.status);
+        }
         return response.json();
     },
 
@@ -334,7 +359,10 @@ export const apiClient = {
             headers: getHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify(payload)
         });
-        if (!response.ok) throw new Error('Failed to update library');
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to update library', response.status);
+        }
         return response.json();
     },
 
@@ -343,14 +371,14 @@ export const apiClient = {
             method: 'DELETE',
             headers: getHeaders()
         });
-        if (!response.ok) throw new Error('Failed to delete library');
+        if (!response.ok) throw new ApiError('Failed to delete library', response.status);
     },
 
     async getLibraryMembers(libraryId: string): Promise<LibraryMember[]> {
         const response = await apiFetch(`${API_BASE_URL}/libraries/${libraryId}/members`, {
             headers: getHeaders()
         });
-        if (!response.ok) throw new Error('Failed to fetch library members');
+        if (!response.ok) throw new ApiError('Failed to fetch library members', response.status);
         return response.json();
     },
 
@@ -362,7 +390,7 @@ export const apiClient = {
         });
         if (!response.ok) {
             const errBody = await response.text();
-            throw new Error(errBody || 'Failed to add library member');
+            throw new ApiError(errBody || 'Failed to add library member', response.status);
         }
         return response.json();
     },
@@ -372,6 +400,48 @@ export const apiClient = {
             method: 'DELETE',
             headers: getHeaders()
         });
-        if (!response.ok) throw new Error('Failed to remove library member');
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to remove library member', response.status);
+        }
+    },
+
+    async leaveLibrary(libraryId: string): Promise<void> {
+        const response = await apiFetch(`${API_BASE_URL}/libraries/${libraryId}/members/me`, {
+            method: 'DELETE',
+            headers: getHeaders()
+        });
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to leave library', response.status);
+        }
+    },
+
+    async transferLibrary(libraryId: string, payload: TransferLibraryPayload): Promise<Library> {
+        const response = await apiFetch(
+            `${API_BASE_URL}/libraries/${libraryId}/transfer`,
+            {
+                method: 'POST',
+                headers: getHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload)
+            },
+            true
+        );
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to transfer library', response.status);
+        }
+        return response.json();
+    },
+
+    async getLibraryDuplicates(libraryId: string): Promise<DuplicateGroup[]> {
+        const response = await apiFetch(`${API_BASE_URL}/libraries/${libraryId}/duplicates`, {
+            headers: getHeaders()
+        });
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to fetch library duplicates', response.status);
+        }
+        return response.json();
     }
 };
