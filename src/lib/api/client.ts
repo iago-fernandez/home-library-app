@@ -1,5 +1,5 @@
 import type { Book, CreateBookPayload, UpdateBookPayload, PaginatedResponse, BookMetadataResponse } from '../types/book';
-import type { AuthRequest, AuthResponse, User } from '../types/auth';
+import type { AuthRequest, AuthResponse, User, UserPreferences } from '../types/auth';
 import type { Library, CreateLibraryPayload, UpdateLibraryPayload, LibraryMember, ShareLibraryPayload } from '../types/library';
 import { sanitizeBookPayload } from './sanitizer';
 import { authStore } from '../stores/auth';
@@ -279,6 +279,35 @@ export const apiClient = {
         });
         if (!response.ok) throw new Error('Failed to delete account');
         this.logout();
+    },
+
+    async getPreferences(): Promise<UserPreferences> {
+        const response = await apiFetch(`${API_BASE_URL}/users/me/preferences`, {
+            method: 'GET',
+            headers: getHeaders()
+        });
+        if (!response.ok) throw new Error('Failed to fetch preferences');
+        return response.json();
+    },
+
+    async updatePreferences(preferences: UserPreferences): Promise<UserPreferences> {
+        const response = await apiFetch(`${API_BASE_URL}/users/me/preferences`, {
+            method: 'PUT',
+            headers: getHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(preferences)
+        });
+        if (!response.ok) throw new Error('Failed to update preferences');
+        return response.json();
+    },
+
+    async patchPreferences(patch: UserPreferences): Promise<UserPreferences> {
+        const response = await apiFetch(`${API_BASE_URL}/users/me/preferences`, {
+            method: 'PATCH',
+            headers: getHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(patch)
+        });
+        if (!response.ok) throw new Error('Failed to patch preferences');
+        return response.json();
     },
 
     async getLibraries(): Promise<Library[]> {

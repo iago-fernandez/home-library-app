@@ -2,7 +2,7 @@
     import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
     import { bookStore } from '#lib/stores/book';
     import { t, locale } from '#lib/i18n';
-    import { activeColumns, availableColumns, zoomLevel, activeDateFormat } from '#lib/stores/preferences';
+    import { activeColumns, availableColumns, zoomLevel, activeDateFormat, columnSizes } from '#lib/stores/preferences';
     import { dialogStore } from '#lib/stores/dialog';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import {
@@ -43,6 +43,11 @@
     let columnSizing: Record<string, number> = {};
     let isMounted = false;
     let isMobile = false;
+
+    $: sorting = $sortConfig && $sortConfig !== 'none'
+        ? [{ id: $sortConfig, desc: $orderConfig === 'desc' }]
+        : [];
+    $: columnSizing = $columnSizes;
 
     let editingCellId: string | null = null;
     let editValue: any = '';
@@ -165,17 +170,6 @@
         }
     }
 
-    if (typeof window !== 'undefined') {
-        const storedSizes = localStorage.getItem('library_column_sizes');
-        if (storedSizes) {
-            try {
-                columnSizing = JSON.parse(storedSizes);
-            } catch (e) {
-                columnSizing = {};
-            }
-        }
-    }
-
     function getCoverUrl(path: string) {
         if (!path) return null;
         if (path.startsWith('http')) return path;
@@ -232,11 +226,7 @@
 
         // Add padding (12px on each side + sort icon space)
         const calculatedWidth = Math.min(Math.max(Math.ceil(maxWidth) + 32, 40), 500);
-        columnSizing = { ...columnSizing, [colId]: calculatedWidth };
-
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('library_column_sizes', JSON.stringify(columnSizing));
-        }
+        columnSizes.set({ ...columnSizing, [colId]: calculatedWidth });
     }
 
     $: columns = $activeColumns.map(id => {
@@ -260,20 +250,18 @@
         sortDescFirst: false,
         enableSortingRemoval: true,
         onSortingChange: (updater) => {
-            sorting = typeof updater === 'function' ? updater(sorting) : updater;
+            const nextSorting = typeof updater === 'function' ? updater(sorting) : updater;
             if (isMounted) {
-                if (sorting.length > 0) {
-                    bookStore.applySort(sorting[0].id, sorting[0].desc ? 'desc' : 'asc');
+                if (nextSorting.length > 0) {
+                    bookStore.applySort(nextSorting[0].id, nextSorting[0].desc ? 'desc' : 'asc');
                 } else {
                     bookStore.applySort(undefined, undefined);
                 }
             }
         },
         onColumnSizingChange: (updater) => {
-            columnSizing = typeof updater === 'function' ? updater(columnSizing) : updater;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('library_column_sizes', JSON.stringify(columnSizing));
-            }
+            const nextSizing = typeof updater === 'function' ? updater(columnSizing) : updater;
+            columnSizes.set(nextSizing);
         },
         columnResizeMode: 'onChange',
         getCoreRowModel: getCoreRowModel(),

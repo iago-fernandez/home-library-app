@@ -136,7 +136,7 @@ function createStore(storageKey: string, defaultValues: string[], validKeys?: st
                 if (Array.isArray(parsed)) {
                     const allowedKeys = validKeys || defaultValues;
                     initial = parsed.filter(item => allowedKeys.includes(item));
-                    alwaysInclude.reverse().forEach(key => {
+                    [...alwaysInclude].reverse().forEach(key => {
                         if (!initial.includes(key)) {
                             initial.unshift(key);
                         }
@@ -169,8 +169,29 @@ function createStore(storageKey: string, defaultValues: string[], validKeys?: st
 }
 
 const validColumnIds = availableColumns.map(c => c.id);
+const defaultMosaicAlwaysInclude = ['title', 'authors'];
+
+export function sanitizeColumns(values: unknown): string[] {
+    if (!Array.isArray(values)) return [...defaultColumns];
+    const filtered = values.filter((item): item is string => typeof item === 'string' && validColumnIds.includes(item));
+    return filtered.length > 0 ? filtered : [...defaultColumns];
+}
+
+export function sanitizeMosaicAttributes(values: unknown): string[] {
+    const filtered = Array.isArray(values)
+        ? values.filter((item): item is string => typeof item === 'string' && validColumnIds.includes(item))
+        : [...defaultMosaicAttributes];
+    const result = [...filtered];
+    [...defaultMosaicAlwaysInclude].reverse().forEach(key => {
+        if (!result.includes(key)) {
+            result.unshift(key);
+        }
+    });
+    return result.length > 0 ? result : [...defaultMosaicAttributes];
+}
+
 export const activeColumns = createStore(PREF_KEY, defaultColumns, validColumnIds);
-export const activeMosaicAttributes = createStore(MOSAIC_PREF_KEY, defaultMosaicAttributes, validColumnIds, ['title', 'authors']);
+export const activeMosaicAttributes = createStore(MOSAIC_PREF_KEY, defaultMosaicAttributes, validColumnIds, defaultMosaicAlwaysInclude);
 
 // Appearance and zoom
 export const zoomLevel = createGenericStore<number>('library_zoom', 100);
@@ -179,6 +200,9 @@ export const activeViewStore = createGenericStore<'table' | 'mosaic'>('library_a
 export const autocompleteLimit = createGenericStore<number>('library_autocomplete_limit', 10);
 export const activeDateFormat = createGenericStore<string>('library_date_format', 'dd/mm/yyyy hh:mm:ss');
 export const formSectionStates = createGenericStore<Record<string, boolean>>('library_form_sections', {});
+export const columnSizes = createGenericStore<Record<string, number>>('library_column_sizes', {});
+export const savedSortBy = createGenericStore<string | null>('library_sort_by', null);
+export const savedSortOrder = createGenericStore<'asc' | 'desc' | null>('library_sort_order', null);
 
 export const appThemes = {
     sky: { name: 'Ocean Blue', primary: '#0284C7', hover: '#0369A1', secondary: '#F0F9FF', topbarBg: '#334155', topbarBorder: '#1E293B' },
@@ -215,7 +239,16 @@ export const availableMetadataProviders = [
     { id: 'crossref', label: 'Crossref (Academic / ISSN)' }
 ] as const;
 
-const defaultMetadataProviders = availableMetadataProviders.map(p => p.id);
+const defaultMetadataProviders: string[] = availableMetadataProviders.map(p => p.id);
+
+export function sanitizeMetadataProviders(values: unknown): string[] {
+    if (!Array.isArray(values)) return [...defaultMetadataProviders];
+    const filtered = values.filter(
+        (item): item is string => typeof item === 'string' && defaultMetadataProviders.includes(item)
+    );
+    return filtered.length > 0 ? filtered : [...defaultMetadataProviders];
+}
+
 export const metadataProviders = createStore(
     'library_metadata_providers_v2',
     defaultMetadataProviders,
