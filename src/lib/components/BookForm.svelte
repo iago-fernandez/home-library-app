@@ -13,7 +13,7 @@
     import BarcodeScannerModal from './BarcodeScannerModal.svelte';
     import CameraCaptureModal from './CameraCaptureModal.svelte';
     import AutofillCollisionModal from './AutofillCollisionModal.svelte';
-    import { translateGenres } from '../utils/genreTranslator';
+    import { areFieldValuesEquivalent, normalizeMetadataForForm } from '../utils/metadataNormalizer';
     import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle, X } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
@@ -174,7 +174,6 @@
         hoveredCoverUrl = null;
         try {
             const queryParam = fetchId.trim();
-            const cleanQuery = queryParam.replace(/-/g, '').replace(/\s/g, '');
 
             const metadata = await apiClient.lookupMetadata(queryParam, {
                 sources: $metadataProviders,
@@ -193,8 +192,7 @@
                         ? [metadata.cover_url]
                         : [];
 
-            // Map standard fields for collision
-            const proposed: Record<string, any> = {};
+            // Map standard field labels for collision dialog
             const labels: Record<string, string> = {
                 title: $t.form.title,
                 subtitle: $t.form.subtitle,
@@ -221,69 +219,21 @@
                 isbn_13: $t.form.isbn13
             };
 
-            if (metadata.title) proposed.title = metadata.title;
-            if (metadata.subtitle) proposed.subtitle = metadata.subtitle;
-            if (metadata.original_title) proposed.original_title = metadata.original_title;
-            if (metadata.page_count) proposed.page_count = metadata.page_count;
-            if (metadata.physical_format) proposed.book_format = metadata.physical_format;
-            if (metadata.weight) proposed.weight = metadata.weight;
-            if (metadata.dimension_length) proposed.dimension_length = metadata.dimension_length;
-            if (metadata.dimension_width) proposed.dimension_width = metadata.dimension_width;
-            if (metadata.dimension_depth) proposed.dimension_depth = metadata.dimension_depth;
-            if (metadata.description) proposed.description = metadata.description;
-            if (metadata.series_name) proposed.series_name = metadata.series_name;
-
-            if (metadata.publish_date) {
-                const yearMatch = metadata.publish_date.match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
-                if (yearMatch) {
-                    proposed.publish_date = yearMatch[1];
-                } else {
-                    const parsedDate = new Date(metadata.publish_date);
-                    if (!isNaN(parsedDate.getTime())) {
-                        proposed.publish_date = parsedDate.getUTCFullYear().toString();
-                    }
-                }
-            }
-            if (metadata.cover_url) proposed.cover_url = metadata.cover_url;
-            if (metadata.authors) proposed.authors = [...new Set([...metadata.authors])];
-            if (metadata.translators && metadata.translators.length > 0) proposed.translators = [...new Set(metadata.translators)];
-            if (metadata.publishers && metadata.publishers.length > 0) proposed.publisher = metadata.publishers[0];
-            if (metadata.subjects) proposed.subjects = translateGenres([...new Set([...metadata.subjects])]);
-            if (metadata.languages && metadata.languages.length > 0) proposed.language = metadata.languages[0];
-            if (metadata.original_language) proposed.original_language = metadata.original_language;
-
-            if (metadata.isbn_13) proposed.isbn_13 = metadata.isbn_13;
-            if (metadata.isbn_10) proposed.isbn_10 = metadata.isbn_10;
-            if (metadata.open_library_id) proposed.open_library_id = metadata.open_library_id;
-            if (metadata.oclc_number) proposed.oclc_number = metadata.oclc_number;
-
-            const upperQuery = cleanQuery.toUpperCase();
-            if (!proposed.open_library_id && upperQuery.startsWith('OL')) proposed.open_library_id = queryParam;
-            else if (!proposed.oclc_number && (upperQuery.startsWith('OCLC') || (cleanQuery.length !== 10 && cleanQuery.length !== 13))) proposed.oclc_number = queryParam.replace(/oclc/i, '');
-            else if (!proposed.isbn_10 && cleanQuery.length === 10) proposed.isbn_10 = queryParam;
-            else if (!proposed.isbn_13 && cleanQuery.length === 13) proposed.isbn_13 = queryParam;
+            const proposed = normalizeMetadataForForm(metadata, $locale, queryParam);
 
             const conflicts: any[] = [];
             let clearedAnyError = false;
-            
+
             // Process proposed fields
             for (const [field, val] of Object.entries(proposed)) {
                 const currentVal = formData[field as keyof typeof formData];
                 const isEmpty = Array.isArray(currentVal) ? currentVal.length === 0 : !currentVal;
-                
-                let isDifferent = false;
-                if (!isEmpty) {
-                    if (Array.isArray(currentVal) && Array.isArray(val)) {
-                        isDifferent = JSON.stringify(currentVal) !== JSON.stringify(val);
-                    } else {
-                        isDifferent = currentVal !== val;
-                    }
-                }
+                const isDifferent = !isEmpty && !areFieldValuesEquivalent(field, currentVal, val);
 
                 if (isEmpty) {
                     // Auto apply if empty
                     (formData as any)[field] = val;
-                    if (field === 'cover_url') {
+                    if (field === 'cover_url' && typeof val === 'string') {
                         imagePreviewUrl = val;
                         selectedImageFile = undefined;
                     }
