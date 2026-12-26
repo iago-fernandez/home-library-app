@@ -1,5 +1,4 @@
 export interface TranslationDictionary {
-    genres: Record<string, string>;
     appTitle: string;
     auth: {
         createWorkspace: string;
