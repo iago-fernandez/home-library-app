@@ -294,77 +294,6 @@
         gap: 24px;
     }
 
-    @media (max-width: 768px) {
-        .modal-body {
-            grid-template-columns: 1fr !important;
-            height: auto !important;
-            padding: 16px;
-            gap: 16px;
-            overflow-x: hidden;
-        }
-        
-        .export-btn-group {
-            background-color: var(--button-bg, #f1f5f9);
-            padding: 4px;
-            border-radius: 8px;
-            gap: 4px;
-            width: 100%;
-            flex-wrap: wrap;
-            box-sizing: border-box;
-        }
-        
-        .toggle-btn {
-            flex: 1;
-            padding: 8px 4px;
-            background: transparent;
-            border: none;
-            justify-content: center;
-            border-radius: 6px;
-            box-shadow: none;
-            text-align: center;
-            min-width: 0;
-            color: var(--text-main);
-        }
-        
-        .toggle-btn.active {
-            background: var(--panel-bg, #ffffff) !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
-            color: var(--primary-color) !important;
-            border: none !important;
-        }
-
-        .export-cfg-box {
-            background: var(--panel-bg);
-            border-radius: 12px;
-            padding: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            border: 1px solid var(--border-color);
-            box-sizing: border-box;
-            max-width: 100%;
-        }
-
-        .export-cols-wrapper {
-            background: var(--panel-bg);
-            border-radius: 12px;
-            padding: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            border: 1px solid var(--border-color);
-            box-sizing: border-box;
-            max-width: 100%;
-        }
-
-        .modal-footer {
-            padding: 16px;
-            flex-direction: row;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        .modal-footer button {
-            flex: 1;
-        }
-    }
-
     .config-section {
         display: flex;
         flex-direction: column;
@@ -512,10 +441,10 @@
     }
 
     .chip-btn {
-        background: var(--button-bg);
-        border: 1px dashed var(--button-border);
+        background: var(--bg-color);
+        border: 1px solid var(--border-color);
         padding: 4px 10px;
-        border-radius: 16px;
+        border-radius: 4px;
         font-size: 12px;
         cursor: pointer;
         color: var(--text-muted);
@@ -600,5 +529,76 @@
     .btn-primary:disabled {
         opacity: 0.6;
         cursor: not-allowed;
+    }
+
+    @media (max-width: 768px) {
+        .modal-body {
+            grid-template-columns: 1fr;
+            height: auto;
+            padding: 16px;
+            gap: 0;
+            overflow-x: hidden;
+        }
+
+        .config-section {
+            gap: 0;
+        }
+
+        .export-btn-group {
+            background-color: var(--bg-color);
+            padding: 4px;
+            border-radius: 8px;
+            gap: 4px;
+            width: 100%;
+            flex-wrap: wrap;
+            box-sizing: border-box;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px 4px;
+            background: transparent;
+            border: none;
+            justify-content: center;
+            border-radius: 6px;
+            box-shadow: none;
+            text-align: center;
+            min-width: 0;
+            color: var(--text-main);
+        }
+
+        .toggle-btn.active {
+            background: var(--panel-bg);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            color: var(--primary-color);
+            border: none;
+        }
+
+        .export-cfg-box,
+        .export-cols-wrapper {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 0;
+            box-shadow: none;
+            padding: 16px 0;
+            box-sizing: border-box;
+            max-width: 100%;
+        }
+
+        .export-cfg-box:first-child {
+            padding-top: 4px;
+        }
+
+        .modal-footer {
+            padding: 16px;
+            flex-direction: row;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .modal-footer button {
+            flex: 1;
+        }
     }
 </style>

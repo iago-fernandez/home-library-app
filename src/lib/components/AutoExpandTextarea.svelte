@@ -10,7 +10,6 @@
     export let customClass: string = '';
 
     let textareaElement: HTMLTextAreaElement;
-    let containerElement: HTMLDivElement;
     let isAutocompleteOpen = false;
     let autocompleteComponent: AutocompleteDropdown;
 
@@ -61,7 +60,7 @@
     }
 </script>
 
-<div class="textarea-wrapper" bind:this={containerElement}>
+<div class="textarea-wrapper">
     <div class="textarea-container" data-replicated-value={(value || '') + '\n'}>
         <textarea
                 {id}
@@ -86,7 +85,6 @@
             field={autocompleteField}
             query={value}
             bind:isOpen={isAutocompleteOpen}
-            topOffset={containerElement ? containerElement.offsetHeight + 2 : 0}
             on:select={handleSelect}
         />
     {/if}

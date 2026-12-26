@@ -14,7 +14,7 @@
   import MoveToLibraryModal from '#lib/components/MoveToLibraryModal.svelte';
   import UserGuideModal from '#lib/components/UserGuideModal.svelte';
   import { zoomLevel, activeShortcuts, activeViewStore, sidePanelWidth } from '#lib/stores/preferences';
-  import { libraryStore } from '#lib/stores/library';
+  import { libraryStore, activeLibrary, canEditActiveLibrary } from '#lib/stores/library';
   import { dialogStore } from '#lib/stores/dialog';
   import type { CreateBookPayload } from '#lib/types/book';
   import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from 'lucide-svelte';
@@ -226,11 +226,17 @@
     }
   }
 
+  $: if (!$canEditActiveLibrary && (activePanel === 'addBook' || activePanel === 'editBook' || activePanel === 'batchEdit')) {
+    activePanel = 'actions';
+  }
+
   function handleAddBookClick() {
+    if (!$canEditActiveLibrary) return;
     activePanel = 'addBook';
   }
 
   function handleEditBookClick() {
+    if (!$canEditActiveLibrary) return;
     if ($selectedIds.length === 1) {
       activePanel = 'editBook';
     } else if ($selectedIds.length > 1) {
@@ -246,7 +252,7 @@
   }
 
   async function handleBatchDeleteClick() {
-    if ($selectedIds.length === 0) return;
+    if (!$canEditActiveLibrary || $selectedIds.length === 0) return;
     
     const count = $selectedIds.length;
     const msg = count === 1 
@@ -298,6 +304,7 @@
     }
 
     if (keyCombo === sc.newBook) {
+      if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
       activePanel = 'addBook';
@@ -310,6 +317,7 @@
       e.stopPropagation();
       bookStore.toggleMultiSelectMode();
     } else if (keyCombo === sc.deleteSelected && $selectedIds.length > 0) {
+      if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
       handleBatchDeleteClick();
@@ -322,10 +330,12 @@
       e.stopPropagation();
       showExportModal = true;
     } else if (keyCombo === sc.editBook && $selectedIds.length > 0) {
+      if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
       activePanel = $selectedIds.length === 1 ? 'editBook' : 'batchEdit';
     } else if (keyCombo === sc.moveBook && $selectedIds.length > 0) {
+      if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
       showMoveToLibraryModal = true;
@@ -558,25 +568,25 @@
         <button class="menu-btn" class:active={openMenu === 'Edit'} on:click={() => toggleMenu('Edit')}>{$t.menu.edit}</button>
         {#if openMenu === 'Edit'}
           <div class="dropdown-menu">
-            <button class="dropdown-item" on:click={() => { activePanel = 'addBook'; closeMenus(); }}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary) { activePanel = 'addBook'; closeMenus(); } }} disabled={!$canEditActiveLibrary}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$t.menu.addBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.newBook)})</span>
               </div>
             </button>
-            <button class="dropdown-item" on:click={() => { if ($selectedIds.length > 0) { activePanel = $selectedIds.length === 1 ? 'editBook' : 'batchEdit'; closeMenus(); } }} disabled={$selectedIds.length === 0}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary && $selectedIds.length > 0) { activePanel = $selectedIds.length === 1 ? 'editBook' : 'batchEdit'; closeMenus(); } }} disabled={!$canEditActiveLibrary || $selectedIds.length === 0}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$selectedIds.length > 1 ? $t.menu.editBooks : $t.menu.editBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.editBook)})</span>
               </div>
             </button>
-            <button class="dropdown-item" on:click={() => { if ($selectedIds.length > 0) { handleBatchDeleteClick(); closeMenus(); } }} disabled={$selectedIds.length === 0}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary && $selectedIds.length > 0) { handleBatchDeleteClick(); closeMenus(); } }} disabled={!$canEditActiveLibrary || $selectedIds.length === 0}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$selectedIds.length > 1 ? $t.menu.deleteBooks : $t.menu.deleteBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.deleteSelected)})</span>
               </div>
             </button>
-            <button class="dropdown-item" on:click={() => { if ($selectedIds.length > 0) { showMoveToLibraryModal = true; closeMenus(); } }} disabled={$selectedIds.length === 0}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary && $selectedIds.length > 0) { showMoveToLibraryModal = true; closeMenus(); } }} disabled={!$canEditActiveLibrary || $selectedIds.length === 0}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$selectedIds.length > 1 ? $t.menu.moveBooks : $t.menu.moveBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.moveBook)})</span>
@@ -668,7 +678,10 @@
     <div class="library-switcher">
         {#if $libraryStore.libraries.length > 0}
             <DropdownSelect 
-                options={$libraryStore.libraries.map(l => ({ value: l.id, label: l.name }))}
+                options={$libraryStore.libraries.map(l => ({
+                    value: l.id,
+                    label: l.role !== 'owner' ? `${l.name} (${l.owner_username})` : l.name
+                }))}
                 value={$libraryStore.activeLibraryId || ''}
                 on:change={(e) => libraryStore.setActiveLibrary(e.detail.value)}
                 customClass="library-dropdown"
@@ -817,14 +830,14 @@
           </div>
         {/if}
         
-        {#if activePanel === 'actions' && $selectedIds.length === 0 && !$localSearchActive}
-          <button class="fab hidden-desktop" on:click={() => activePanel = 'addBook'} aria-label={$t.actions.addBook}>
+        {#if $canEditActiveLibrary && activePanel === 'actions' && $selectedIds.length === 0 && !$localSearchActive}
+          <button class="fab hidden-desktop" on:click={handleAddBookClick} aria-label={$t.actions.addBook}>
             <Plus size={24} strokeWidth={2} />
           </button>
         {/if}
       </div>
       <div class="status-bar-count" class:hidden-mobile={$selectedIds.length > 0 && activePanel === 'actions'}>
-        {$bookStoreTotal === 1 ? $t.common.showingBooksSingular : $t.common.showingBooksPlural($bookStoreTotal)}
+        {$bookStoreTotal === 1 ? $t.common.showingBooksSingular : $t.common.showingBooksPlural($bookStoreTotal)}{#if $activeLibrary && !$canEditActiveLibrary}<span class="readonly-status-tag"> · {$t.libraryManager.readOnlyBadge}</span>{/if}
       </div>
       {#if $selectedIds.length > 0 && activePanel === 'actions'}
         <div class="mobile-selection-bar hidden-desktop" role="toolbar" aria-label={$t.common.selected}>
@@ -833,18 +846,22 @@
             <span class="selection-label">{$t.common.selected}</span>
           </div>
           <div class="mobile-selection-actions">
-            <button type="button" class="mobile-action-btn" title={$t.actions.editSelected} aria-label={$t.actions.editSelected} on:click={handleEditBookClick}>
-              <Pencil size={18} strokeWidth={1.75} />
-            </button>
-            <button type="button" class="mobile-action-btn" title={$t.menu.moveBook} aria-label={$t.menu.moveBook} on:click={() => showMoveToLibraryModal = true}>
-              <FolderOutput size={18} strokeWidth={1.75} />
-            </button>
+            {#if $canEditActiveLibrary}
+              <button type="button" class="mobile-action-btn" title={$t.actions.editSelected} aria-label={$t.actions.editSelected} on:click={handleEditBookClick}>
+                <Pencil size={18} strokeWidth={1.75} />
+              </button>
+              <button type="button" class="mobile-action-btn" title={$t.menu.moveBook} aria-label={$t.menu.moveBook} on:click={() => showMoveToLibraryModal = true}>
+                <FolderOutput size={18} strokeWidth={1.75} />
+              </button>
+            {/if}
             <button type="button" class="mobile-action-btn" title={$t.actions.exportSelected} aria-label={$t.actions.exportSelected} on:click={() => showExportModal = true}>
               <Download size={18} strokeWidth={1.75} />
             </button>
-            <button type="button" class="mobile-action-btn danger" title={$t.actions.deleteSelected} aria-label={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-              <Trash2 size={18} strokeWidth={1.75} />
-            </button>
+            {#if $canEditActiveLibrary}
+              <button type="button" class="mobile-action-btn danger" title={$t.actions.deleteSelected} aria-label={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
+                <Trash2 size={18} strokeWidth={1.75} />
+              </button>
+            {/if}
             <div class="mobile-selection-divider"></div>
             <button type="button" class="mobile-action-btn" title={$t.actions.clearSelection} aria-label={$t.actions.clearSelection} on:click={bookStore.clearSelection}>
               <X size={18} strokeWidth={1.75} />
@@ -872,21 +889,25 @@
             <div class="batch-actions-container">
               <div class="toolbar-divider" style="display: none;"></div>
 
-              <button class="icon-btn" title={$t.actions.editSelected} on:click={handleEditBookClick}>
-                <Pencil size={20} strokeWidth={1.5} />
-              </button>
+              {#if $canEditActiveLibrary}
+                <button class="icon-btn" title={$t.actions.editSelected} on:click={handleEditBookClick}>
+                  <Pencil size={20} strokeWidth={1.5} />
+                </button>
+              {/if}
 
               <button class="icon-btn" title={$t.actions.exportSelected} on:click={() => showExportModal = true}>
                 <Download size={20} strokeWidth={1.5} />
               </button>
 
-              <button class="icon-btn" title={$t.menu.moveBook} on:click={() => showMoveToLibraryModal = true}>
-                <FolderOutput size={20} strokeWidth={1.5} />
-              </button>
+              {#if $canEditActiveLibrary}
+                <button class="icon-btn" title={$t.menu.moveBook} on:click={() => showMoveToLibraryModal = true}>
+                  <FolderOutput size={20} strokeWidth={1.5} />
+                </button>
 
-              <button class="icon-btn danger" title={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-                <Trash2 size={20} strokeWidth={1.5} />
-              </button>
+                <button class="icon-btn danger" title={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
+                  <Trash2 size={20} strokeWidth={1.5} />
+                </button>
+              {/if}
 
               <div class="toolbar-divider"></div>
 
@@ -895,11 +916,13 @@
               </button>
             </div>
           {:else}
-            <button class="icon-btn primary" title={$t.actions.addBook} on:click={handleAddBookClick}>
-              <Plus size={20} strokeWidth={1.5} />
-            </button>
+            {#if $canEditActiveLibrary}
+              <button class="icon-btn primary" title={$t.actions.addBook} on:click={handleAddBookClick}>
+                <Plus size={20} strokeWidth={1.5} />
+              </button>
 
-            <div class="toolbar-divider"></div>
+              <div class="toolbar-divider"></div>
+            {/if}
 
             <button class="icon-btn" title={$t.actions.export} on:click={() => showExportModal = true}>
               <Download size={20} strokeWidth={1.5} />
@@ -1010,6 +1033,7 @@
                             bind:value={rule.value}
                             placeholder="..."
                             class="rule-input"
+                            autocomplete="off"
                             on:input={triggerDebouncedFilter}
                     />
                     <button
@@ -1028,6 +1052,7 @@
                             bind:value={rule.value}
                             placeholder="0"
                             class="rule-input"
+                            autocomplete="off"
                             on:input={triggerDebouncedFilter}
                     />
                   {:else if rule.inputType === 'date'}
@@ -1064,7 +1089,18 @@
   <UserGuideModal onClose={() => showUserGuideModal = false} />
 {/if}
 
-<LibraryManagerModal bind:isOpen={showLibraryManager} />
+<LibraryManagerModal
+  bind:isOpen={showLibraryManager}
+  on:focusBook={(e) => {
+    const { libraryId, bookId } = e.detail;
+    if ($libraryStore.activeLibraryId !== libraryId) {
+      libraryStore.setActiveLibrary(libraryId);
+    }
+    bookStore.selectedId.set(bookId);
+    bookStore.selectedIds.set([bookId]);
+    showLibraryManager = false;
+  }}
+/>
 <MoveToLibraryModal bind:isOpen={showMoveToLibraryModal} selectedBookIds={$selectedIds} />
 
 <style>
@@ -1294,6 +1330,11 @@
     flex-shrink: 0;
   }
 
+  .readonly-status-tag {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
   .active-filters-bar {
     display: flex;
     align-items: center;
@@ -1339,10 +1380,10 @@
   .filter-chip {
     display: flex;
     align-items: center;
-    background-color: var(--secondary-color);
-    border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
-    border-radius: 16px;
-    padding: 2px 4px 2px 10px;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 3px 6px 3px 8px;
     font-size: 12px;
     color: var(--text-main);
   }
@@ -1365,19 +1406,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--border-color);
+    background: transparent;
     border: none;
-    border-radius: 50%;
+    border-radius: 3px;
     width: 18px;
     height: 18px;
-    color: var(--primary-color);
+    color: var(--text-muted);
     cursor: pointer;
     padding: 0;
   }
 
   .chip-remove:hover {
-    background: var(--accent-color);
-    color: white;
+    background: var(--border-color);
+    color: var(--danger-color);
   }
 
   .grid-wrapper {

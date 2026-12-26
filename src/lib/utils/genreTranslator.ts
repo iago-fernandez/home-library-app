@@ -13,8 +13,38 @@ const IGNORED_GENERIC_SEGMENTS = new Set([
     'accessible book',
     'protected daisy',
     'in library',
-    'open library staff picks'
+    'open library staff picks',
+    'open library',
+    'overdrive',
+    'large type books',
+    'long now manual for civilization',
+    'internet archive wishlist',
+    'new york times bestseller',
+    'new york times reviewed',
+    'staff picks',
+    'lending library',
+    'fiction, general',
+    'nonfiction'
 ]);
+
+const NOISY_PREFIX_PATTERN =
+    /^(?:genre|intended\s+public|audience|nyt|award|reading\s+level|collection|language|oclc|lcc|ddc|series|place|person|time|subject)\s*[:=-]/i;
+const LCC_CODE_PATTERN = /^[A-Z]{1,3}\d{2,5}(?:\.[A-Z0-9]+)*$/i;
+const DEWEY_CODE_PATTERN = /^\d{3}(?:[./]\d+)+$/;
+const BISAC_CODE_PATTERN = /^[A-Z]{3}\d{6}$/;
+
+function isNoisySubject(segment: string): boolean {
+    const trimmed = segment.trim();
+    if (!trimmed) return true;
+    const lower = trimmed.toLowerCase();
+    return (
+        IGNORED_GENERIC_SEGMENTS.has(lower) ||
+        NOISY_PREFIX_PATTERN.test(trimmed) ||
+        LCC_CODE_PATTERN.test(trimmed) ||
+        DEWEY_CODE_PATTERN.test(trimmed) ||
+        BISAC_CODE_PATTERN.test(trimmed)
+    );
+}
 
 function buildBidirectionalLookup(targetLocale: 'en' | 'es'): Record<string, string> {
     const dict: Record<string, string> = {};
@@ -50,8 +80,8 @@ export function translateGenres(genres: string[]): string[] {
             .filter(Boolean);
 
         for (const segment of segments) {
+            if (isNoisySubject(segment)) continue;
             const lower = segment.toLowerCase();
-            if (IGNORED_GENERIC_SEGMENTS.has(lower)) continue;
 
             const strippedSuffix = segment
                 .replace(/\s*\((?:novelas|libros|novel|fiction)\)\s*$/i, '')

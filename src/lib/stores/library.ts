@@ -1,4 +1,4 @@
-import { writable, get } from 'svelte/store';
+import { writable, derived } from 'svelte/store';
 import type { Library } from '../types/library';
 import { apiClient } from '../api/client';
 import { authStore } from './auth';
@@ -66,6 +66,16 @@ function createLibraryStore() {
 }
 
 export const libraryStore = createLibraryStore();
+
+export const activeLibrary = derived(
+    libraryStore,
+    ($state) => $state.libraries.find(l => l.id === $state.activeLibraryId) ?? null
+);
+
+export const canEditActiveLibrary = derived(
+    activeLibrary,
+    ($lib) => !$lib || $lib.role === 'owner' || $lib.role === 'editor'
+);
 
 // Watch auth store to fetch libraries on login and reset on logout
 authStore.subscribe(state => {

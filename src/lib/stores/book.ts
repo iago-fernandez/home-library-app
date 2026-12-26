@@ -2,6 +2,7 @@ import { writable, get, derived } from 'svelte/store';
 import type { Book, CreateBookPayload } from '../types/book';
 import { apiClient } from '../api/client';
 import { libraryStore } from './library';
+import { savedSortBy, savedSortOrder } from './preferences';
 
 const YEAR_FILTER_FIELDS = new Set(['publish_date', 'original_publish_date']);
 const DATE_FILTER_FIELDS = new Set([
@@ -171,8 +172,28 @@ function createBookStore() {
     const selectedBookId = writable<string | null>(null);
     const selectedIdsList = writable<string[]>([]);
 
-    const sortParam = writable<string | undefined>(undefined);
-    const orderParam = writable<'asc' | 'desc' | undefined>(undefined);
+    const initialSortBy = get(savedSortBy);
+    const initialSortOrder = get(savedSortOrder);
+    const sortParam = writable<string | undefined>(
+        initialSortBy && initialSortBy !== 'none' ? initialSortBy : undefined
+    );
+    const orderParam = writable<'asc' | 'desc' | undefined>(
+        initialSortOrder === 'asc' || initialSortOrder === 'desc' ? initialSortOrder : undefined
+    );
+
+    savedSortBy.subscribe(value => {
+        const normalized = value && value !== 'none' ? value : undefined;
+        if (get(sortParam) !== normalized) {
+            sortParam.set(normalized);
+        }
+    });
+
+    savedSortOrder.subscribe(value => {
+        const normalized = value === 'asc' || value === 'desc' ? value : undefined;
+        if (get(orderParam) !== normalized) {
+            orderParam.set(normalized);
+        }
+    });
     const filterQuery = writable<string | undefined>(undefined);
 
     const localSearchActive = writable<boolean>(false);
@@ -322,8 +343,12 @@ function createBookStore() {
         },
 
         applySort: async (column: string | undefined, order: 'asc' | 'desc' | undefined) => {
-            sortParam.set(column);
-            orderParam.set(order);
+            const normalizedCol = column && column !== 'none' ? column : undefined;
+            const normalizedOrder = normalizedCol ? (order ?? 'asc') : undefined;
+            sortParam.set(normalizedCol);
+            orderParam.set(normalizedOrder);
+            savedSortBy.set(normalizedCol ?? null);
+            savedSortOrder.set(normalizedOrder ?? null);
         },
 
         applyFilters: async (queryJson: string | undefined) => {

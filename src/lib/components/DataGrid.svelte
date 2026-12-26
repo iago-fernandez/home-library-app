@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
     import { bookStore } from '#lib/stores/book';
+    import { canEditActiveLibrary } from '#lib/stores/library';
     import { t, locale } from '#lib/i18n';
-    import { activeColumns, availableColumns, zoomLevel, activeDateFormat } from '#lib/stores/preferences';
+    import { activeColumns, availableColumns, zoomLevel, activeDateFormat, columnSizes } from '#lib/stores/preferences';
     import { dialogStore } from '#lib/stores/dialog';
     import { createVirtualizer } from '@tanstack/svelte-virtual';
     import {
@@ -43,6 +44,11 @@
     let columnSizing: Record<string, number> = {};
     let isMounted = false;
     let isMobile = false;
+
+    $: sorting = $sortConfig && $sortConfig !== 'none'
+        ? [{ id: $sortConfig, desc: $orderConfig === 'desc' }]
+        : [];
+    $: columnSizing = $columnSizes;
 
     let editingCellId: string | null = null;
     let editValue: any = '';
@@ -86,8 +92,18 @@
         return 'text';
     }
 
+    const PERSONAL_EDITABLE_FIELDS = new Set([
+        'read_status',
+        'rating',
+        'personal_notes',
+        'reading_notes',
+        'date_started',
+        'date_finished'
+    ]);
+
     function startEdit(bookId: string, colId: string, value: any) {
         if (['cover_url', 'catalog_number', 'created_at', 'updated_at'].includes(colId)) return;
+        if (!$canEditActiveLibrary && !PERSONAL_EDITABLE_FIELDS.has(colId)) return;
         editingCellId = `${bookId}-${colId}`;
         
         const type = getInputType(colId);
@@ -165,17 +181,6 @@
         }
     }
 
-    if (typeof window !== 'undefined') {
-        const storedSizes = localStorage.getItem('library_column_sizes');
-        if (storedSizes) {
-            try {
-                columnSizing = JSON.parse(storedSizes);
-            } catch (e) {
-                columnSizing = {};
-            }
-        }
-    }
-
     function getCoverUrl(path: string) {
         if (!path) return null;
         if (path.startsWith('http')) return path;
@@ -232,11 +237,7 @@
 
         // Add padding (12px on each side + sort icon space)
         const calculatedWidth = Math.min(Math.max(Math.ceil(maxWidth) + 32, 40), 500);
-        columnSizing = { ...columnSizing, [colId]: calculatedWidth };
-
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('library_column_sizes', JSON.stringify(columnSizing));
-        }
+        columnSizes.set({ ...columnSizing, [colId]: calculatedWidth });
     }
 
     $: columns = $activeColumns.map(id => {
@@ -260,20 +261,18 @@
         sortDescFirst: false,
         enableSortingRemoval: true,
         onSortingChange: (updater) => {
-            sorting = typeof updater === 'function' ? updater(sorting) : updater;
+            const nextSorting = typeof updater === 'function' ? updater(sorting) : updater;
             if (isMounted) {
-                if (sorting.length > 0) {
-                    bookStore.applySort(sorting[0].id, sorting[0].desc ? 'desc' : 'asc');
+                if (nextSorting.length > 0) {
+                    bookStore.applySort(nextSorting[0].id, nextSorting[0].desc ? 'desc' : 'asc');
                 } else {
                     bookStore.applySort(undefined, undefined);
                 }
             }
         },
         onColumnSizingChange: (updater) => {
-            columnSizing = typeof updater === 'function' ? updater(columnSizing) : updater;
-            if (typeof window !== 'undefined') {
-                localStorage.setItem('library_column_sizes', JSON.stringify(columnSizing));
-            }
+            const nextSizing = typeof updater === 'function' ? updater(columnSizing) : updater;
+            columnSizes.set(nextSizing);
         },
         columnResizeMode: 'onChange',
         getCoreRowModel: getCoreRowModel(),
@@ -657,7 +656,7 @@
                                             {#if getInputType(cell.column.id) === 'checkbox'}
                                                 <input type="checkbox" class="inline-edit-checkbox" bind:checked={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
                                             {:else}
-                                                <input type={getInputType(cell.column.id)} class="inline-edit-input" bind:value={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
+                                                <input type={getInputType(cell.column.id)} autocomplete="off" class="inline-edit-input" bind:value={editValue} on:blur={() => saveEdit(row.original.id, cell.column.id)} on:keydown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelEdit(); } }} on:click={(e) => e.stopPropagation()} use:focusInput />
                                             {/if}
                                         {:else if cell.column.id === 'cover_url'}
                                             {#if cell.getValue()}
@@ -697,7 +696,7 @@
                     direction="up"
                 />
             </div>
-            <input bind:this={localSearchInput} type="text" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => e.key === 'Enter' && nextMatch()}/>
+            <input bind:this={localSearchInput} type="text" autocomplete="off" spellcheck="false" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => e.key === 'Enter' && nextMatch()}/>
             <button class="icon-btn-small search-case-btn {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
             {#if matchIndices.length > 0} <span class="match-count">{currentMatchIndex + 1} {$t.grid.of} {matchIndices.length}</span>
             {:else if localSearchQuery} <span class="match-count no-matches">{$t.grid.noMatches}</span> {/if}
@@ -743,14 +742,14 @@
     .grid-header-container::-webkit-scrollbar-track {
         background-color: var(--bg-color) !important;
     }
-    .local-search-bar { display: flex; align-items: center; background-color: var(--bg-color); border-top: 1px solid var(--border-color); padding: 4px 8px; gap: 8px; box-shadow: 0 -2px 4px rgba(0,0,0,0.02); z-index: 10; flex-shrink: 0; }
+    .local-search-bar { display: flex; align-items: center; background-color: var(--bg-color); border-top: 1px solid var(--border-color); padding: 4px 8px; gap: 8px; box-shadow: 0 -2px 4px rgba(0,0,0,0.02); z-index: 10; flex-shrink: 0; min-width: 0; overflow: hidden; }
     .search-bar-icon { display: flex; align-items: center; flex-shrink: 0; }
-    .search-column-select { width: 210px; flex-shrink: 0; }
-    .local-search-bar input { border: none; outline: none; flex: 1; font-family: inherit; font-size: 13px; padding: 4px; background-color: transparent; color: var(--text-main); }
-    .match-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    .search-column-select { width: clamp(120px, 24%, 190px); min-width: 110px; flex-shrink: 1; }
+    .local-search-bar input { border: none; outline: none; flex: 1 1 80px; min-width: 0; font-family: inherit; font-size: 13px; padding: 4px; background-color: transparent; color: var(--text-main); }
+    .match-count { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
     .no-matches { color: var(--danger-color); }
-    .nav-buttons { display: flex; }
-    .icon-btn-small { background: transparent; border: none; cursor: pointer; padding: 4px; color: var(--text-muted); border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: background-color 0.1s; }
+    .nav-buttons { display: flex; flex-shrink: 0; }
+    .icon-btn-small { background: transparent; border: none; cursor: pointer; padding: 4px; color: var(--text-muted); border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: background-color 0.1s; flex-shrink: 0; }
     .icon-btn-small:hover:not(:disabled):not(.active) { background-color: var(--secondary-color); }
     .icon-btn-small.active { background-color: var(--primary-color); color: #ffffff; }
     .icon-btn-small.active:hover { background-color: var(--primary-hover); }

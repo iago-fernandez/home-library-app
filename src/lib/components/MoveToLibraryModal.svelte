@@ -14,8 +14,10 @@
     let isSubmitting = false;
     let errorMessage = '';
 
-    // Filter out current active library
-    $: availableLibraries = $libraryStore.libraries.filter(l => l.id !== $libraryStore.activeLibraryId);
+    // Filter out current active library and read-only shared libraries
+    $: availableLibraries = $libraryStore.libraries.filter(
+        l => l.id !== $libraryStore.activeLibraryId && (l.role === 'owner' || l.role === 'editor')
+    );
 
     async function handleMove() {
         if (!targetLibraryId || selectedBookIds.length === 0) return;
@@ -25,8 +27,8 @@
             for (const id of selectedBookIds) {
                 await apiClient.patchBook(id, { library_id: targetLibraryId });
             }
-            // Once moved, reload books in the current library (they will disappear from current view)
-            await bookStore.resetAndLoad();
+            await bookStore.loadBooks(true);
+            await libraryStore.fetchLibraries();
             bookStore.clearSelection();
             close();
         } catch (e: any) {
@@ -135,15 +137,6 @@
     .library-grid::-webkit-scrollbar { width: 8px; }
     .library-grid::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
 
-    @media (max-width: 768px) {
-        .modal-body {
-            padding: 16px;
-        }
-        .library-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
     .error-banner {
         background-color: rgba(239, 68, 68, 0.1);
         color: #ef4444;
@@ -192,4 +185,13 @@
     }
     .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+        .modal-body {
+            padding: 16px;
+        }
+        .library-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>

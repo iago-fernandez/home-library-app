@@ -10,12 +10,20 @@ const dictionaries: Record<Locale, TranslationDictionary> = {
     es
 };
 
+function detectBrowserLocale(): Locale {
+    if (typeof navigator === 'undefined') return 'en';
+    const candidate = (navigator.languages?.[0] || navigator.language || '').toLowerCase();
+    return candidate.startsWith('es') ? 'es' : 'en';
+}
+
 const defaultLocale: Locale = 'en';
 let initialLocale: Locale = defaultLocale;
 if (typeof window !== 'undefined') {
     const saved = localStorage.getItem('library_locale');
     if (saved === 'en' || saved === 'es') {
         initialLocale = saved;
+    } else {
+        initialLocale = detectBrowserLocale();
     }
 }
 
