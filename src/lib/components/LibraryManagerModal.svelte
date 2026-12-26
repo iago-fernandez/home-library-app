@@ -51,6 +51,7 @@
     let isLoadingDuplicates = false;
     let duplicatesError = '';
     let loadedDuplicatesForLibId: string | null = null;
+    let showMobileCreate = false;
 
     let wasOpen = false;
 
@@ -98,6 +99,14 @@
         transferTargetUsername = '';
     }
 
+    $: mobileLibraryOptions = localLibraries.map(lib => ({
+        value: lib.id,
+        label:
+            lib.role === 'owner'
+                ? `${lib.name} (${lib.book_count})`
+                : `${lib.name} (${$t.libraryManager.sharedBy(lib.owner_username)} · ${lib.book_count})`
+    }));
+
     function resetTransientState() {
         createError = '';
         updateError = '';
@@ -115,6 +124,7 @@
         isEditing = false;
         newMemberUsername = '';
         newMemberRole = 'viewer';
+        showMobileCreate = false;
     }
 
     function formatBookCount(count: number): string {
@@ -230,6 +240,7 @@
             activeLibDesc = newLib.description || '';
             newLibName = '';
             newLibDesc = '';
+            showMobileCreate = false;
             loadedDuplicatesForLibId = null;
             if (activeTab === 'members') {
                 await loadMembers();
@@ -427,6 +438,53 @@
             </header>
 
             <div class="modal-body">
+                <div class="mobile-library-bar">
+                    <div class="mobile-library-selector-row">
+                        <div class="mobile-library-picker">
+                            <DropdownSelect
+                                value={selectedLibId || ''}
+                                options={mobileLibraryOptions}
+                                placeholder={$t.libraryManager.selectLibrary}
+                                on:change={(e) => selectLibrary(e.detail.value)}
+                                customClass="mobile-library-dropdown"
+                            />
+                        </div>
+                        <button
+                            type="button"
+                            class="mobile-create-toggle"
+                            class:active={showMobileCreate}
+                            on:click={() => { showMobileCreate = !showMobileCreate; createError = ''; }}
+                            aria-label={$t.libraryManager.createNew}
+                            title={$t.libraryManager.createNew}
+                        >
+                            {#if showMobileCreate}
+                                <X size={18} />
+                            {:else}
+                                <Plus size={18} />
+                            {/if}
+                        </button>
+                    </div>
+                    {#if showMobileCreate}
+                        <div class="mobile-create-form">
+                            <input
+                                type="text"
+                                bind:value={newLibName}
+                                on:input={() => { createError = ''; }}
+                                on:keydown={(e) => e.key === 'Enter' && newLibName.trim() && handleCreate()}
+                                placeholder={$t.libraryManager.libraryName}
+                                class="form-input mobile-create-input"
+                                autocomplete="off"
+                            />
+                            <button class="btn-create mobile-create-submit" on:click={handleCreate} disabled={!newLibName.trim()}>
+                                {$t.libraryManager.create}
+                            </button>
+                        </div>
+                        {#if createError}
+                            <p class="inline-error mobile-create-error">{createError}</p>
+                        {/if}
+                    {/if}
+                </div>
+
                 <div class="sidebar">
                     <div class="library-list">
                         {#if ownedLibraries.length > 0}
@@ -497,7 +555,11 @@
                                         <div class="title-summary">
                                             <h3>{activeLib.name}</h3>
                                             <p class="lib-meta-line">
-                                                {$t.libraryManager.ownerLabel}: {activeLib.owner_username} · {getRoleLabel(activeLib.role)} · {formatBookCount(activeLib.book_count)}
+                                                {#if isOwner}
+                                                    {getRoleLabel(activeLib.role)} · {formatBookCount(activeLib.book_count)}
+                                                {:else}
+                                                    {$t.libraryManager.sharedBy(activeLib.owner_username)} · {getRoleLabel(activeLib.role)} · {formatBookCount(activeLib.book_count)}
+                                                {/if}
                                             </p>
                                         </div>
                                         {#if isOwner}
@@ -628,7 +690,7 @@
                             </div>
                         {:else if activeTab === 'members'}
                             <div class="tab-pane">
-                                {#if isOwner}
+                                {#if isOwner && (selectableUserOptions.length > 0 || memberError)}
                                     <div class="add-member-section">
                                         {#if selectableUserOptions.length > 0}
                                             <div class="add-member-bar">
@@ -654,8 +716,6 @@
                                                     <UserPlus size={15} /> {$t.libraryManager.addMember}
                                                 </button>
                                             </div>
-                                        {:else if !isLoadingUsers}
-                                            <p class="section-muted add-member-empty">{$t.libraryManager.noUsersAvailable}</p>
                                         {/if}
                                         {#if memberError}
                                             <div class="feedback-line error">
@@ -698,6 +758,10 @@
                                         {/each}
                                     </ul>
                                 </div>
+
+                                {#if isOwner && !isLoadingUsers && selectableUserOptions.length === 0}
+                                    <p class="section-muted add-member-empty">{$t.libraryManager.noUsersAvailable}</p>
+                                {/if}
                             </div>
                         {:else if activeTab === 'duplicates'}
                             <div class="tab-pane">
@@ -777,16 +841,16 @@
     .modal-content {
         background: var(--panel-bg);
         color: var(--text-main);
-        width: 820px;
+        width: 840px;
         max-width: 95vw;
         height: 620px;
         max-height: 90vh;
-        border-radius: 10px;
+        border-radius: 12px;
         border: 1px solid var(--border-color);
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
 
     .modal-header {
@@ -829,8 +893,12 @@
         overflow: hidden;
     }
 
+    .mobile-library-bar {
+        display: none;
+    }
+
     .sidebar {
-        width: 240px;
+        width: 248px;
         border-right: 1px solid var(--border-color);
         display: flex;
         flex-direction: column;
@@ -841,7 +909,7 @@
     .library-list {
         flex-grow: 1;
         overflow-y: auto;
-        padding: 14px 10px;
+        padding: 16px 0;
     }
 
     .list-header {
@@ -850,31 +918,33 @@
         letter-spacing: 0.04em;
         color: var(--text-muted);
         font-weight: 600;
-        margin-bottom: 6px;
-        padding-left: 10px;
+        margin-bottom: 8px;
+        padding: 0 20px;
     }
 
     .shared-header {
-        margin-top: 16px;
+        margin-top: 20px;
     }
 
     .lib-item {
-        padding: 8px 10px;
-        border-radius: 6px;
+        padding: 10px 20px;
+        border-radius: 0;
+        border-right: 3px solid transparent;
         cursor: pointer;
-        margin-bottom: 2px;
+        margin-bottom: 0;
         color: var(--text-main);
         font-size: 0.875rem;
-        transition: background-color 0.12s ease;
+        transition: background-color 0.12s ease, color 0.12s ease;
     }
 
     .lib-item:hover {
-        background: var(--border-color);
+        background: rgba(15, 23, 42, 0.04);
     }
 
     .lib-item.active {
-        background: var(--primary-color);
-        color: #ffffff;
+        background: var(--secondary-color);
+        color: var(--primary-color);
+        border-right-color: var(--primary-color);
     }
 
     .lib-item-main {
@@ -891,15 +961,19 @@
         white-space: nowrap;
     }
 
+    .lib-item.active .lib-item-name {
+        font-weight: 600;
+    }
+
     .lib-item-count {
         font-size: 0.75rem;
         color: var(--text-muted);
         flex-shrink: 0;
     }
 
-    .lib-item.active .lib-item-count,
-    .lib-item.active .lib-item-meta {
-        color: rgba(255, 255, 255, 0.82);
+    .lib-item.active .lib-item-count {
+        color: var(--primary-color);
+        opacity: 0.85;
     }
 
     .lib-item-meta {
@@ -912,10 +986,14 @@
         white-space: nowrap;
     }
 
+    .lib-item.active .lib-item-meta {
+        color: var(--text-muted);
+    }
+
     .create-section {
-        padding: 12px;
+        padding: 16px 20px;
         border-top: 1px solid var(--border-color);
-        background: var(--panel-bg);
+        background: var(--bg-color);
     }
 
     .create-section h4 {
@@ -927,18 +1005,20 @@
 
     .form-input {
         width: 100%;
-        padding: 7px 10px;
+        height: 36px;
+        padding: 0 10px;
         border: 1px solid var(--border-color);
         border-radius: 6px;
         background: var(--panel-bg);
         color: var(--text-main);
         margin-bottom: 8px;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
+        box-sizing: border-box;
     }
 
     .compact-input {
         margin-bottom: 0;
-        height: 34px;
+        height: 36px;
     }
 
     .form-input:focus {
@@ -957,7 +1037,8 @@
         background: var(--primary-color);
         color: #ffffff;
         border: none;
-        padding: 7px 14px;
+        height: 36px;
+        padding: 0 14px;
         border-radius: 6px;
         cursor: pointer;
         font-weight: 500;
@@ -965,7 +1046,8 @@
         justify-content: center;
         align-items: center;
         gap: 6px;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
+        box-sizing: border-box;
     }
 
     .btn-create {
@@ -988,7 +1070,8 @@
         background: var(--panel-bg);
         color: var(--text-main);
         border: 1px solid var(--border-color);
-        padding: 7px 12px;
+        height: 36px;
+        padding: 0 12px;
         border-radius: 6px;
         cursor: pointer;
         font-size: 0.85rem;
@@ -997,6 +1080,7 @@
         align-items: center;
         gap: 6px;
         white-space: nowrap;
+        box-sizing: border-box;
     }
 
     .btn-secondary:hover:not(:disabled) {
@@ -1028,13 +1112,14 @@
     .tabs {
         display: flex;
         border-bottom: 1px solid var(--border-color);
-        padding: 0 24px;
+        padding: 0 32px;
         background: var(--panel-bg);
-        gap: 4px;
+        gap: 8px;
+        flex-shrink: 0;
     }
 
     .tab {
-        padding: 12px 16px;
+        padding: 13px 14px;
         background: none;
         border: none;
         cursor: pointer;
@@ -1055,7 +1140,7 @@
     }
 
     .tab-pane {
-        padding: 24px;
+        padding: 28px 32px;
         flex-grow: 1;
         overflow-y: auto;
     }
@@ -1065,7 +1150,7 @@
         justify-content: space-between;
         align-items: flex-start;
         gap: 12px;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
     }
 
     .title-edit-wrapper {
@@ -1094,7 +1179,7 @@
     }
 
     .description-section {
-        padding-bottom: 20px;
+        padding-bottom: 24px;
     }
 
     .description-text {
@@ -1118,7 +1203,7 @@
 
     .panel-section {
         border-top: 1px solid var(--border-color);
-        padding: 18px 0;
+        padding: 24px 0;
     }
 
     .section-title {
@@ -1148,8 +1233,16 @@
     .transfer-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
-        margin-top: 12px;
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .transfer-grid :global(.custom-select .select-button) {
+        height: 36px;
+        padding: 0 10px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        box-sizing: border-box;
     }
 
     .field-group {
@@ -1170,7 +1263,7 @@
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        margin-top: 12px;
+        margin-top: 16px;
     }
 
     .checkbox-row {
@@ -1230,7 +1323,7 @@
     }
 
     .add-member-section {
-        margin-bottom: 16px;
+        margin-bottom: 20px;
     }
 
     .add-member-bar {
@@ -1240,8 +1333,8 @@
     }
 
     .add-member-empty {
-        margin: 0;
-        padding: 8px 0;
+        margin: 12px 0 0 0;
+        font-size: 0.82rem;
     }
 
     .user-picker {
@@ -1290,13 +1383,12 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        font-size: 0.78rem;
+        font-size: 0.82rem;
         font-weight: 500;
         color: var(--text-muted);
-        padding: 3px 8px;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        background: var(--bg-color);
+        padding: 0;
+        border: none;
+        background: transparent;
     }
 
     .btn-icon {
@@ -1329,13 +1421,13 @@
         justify-content: space-between;
         align-items: center;
         gap: 16px;
-        margin-bottom: 16px;
+        margin-bottom: 20px;
     }
 
     .duplicates-list {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 16px;
     }
 
     .duplicate-group {
@@ -1348,12 +1440,12 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 8px 12px;
-        background: var(--bg-color);
+        padding: 10px 14px 8px;
+        background: transparent;
         border-bottom: 1px solid var(--border-color);
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 600;
-        color: var(--text-main);
+        color: var(--text-muted);
     }
 
     .duplicate-key {
@@ -1374,7 +1466,7 @@
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        padding: 10px 12px;
+        padding: 12px 14px;
         border-bottom: 1px solid var(--border-color);
     }
 
@@ -1449,10 +1541,11 @@
 
     .add-member-bar :global(.custom-select.member-dropdown .select-button),
     .add-member-bar :global(.custom-select.member-user-dropdown .select-button) {
-        height: 34px;
-        padding: 6px 10px;
+        height: 36px;
+        padding: 0 10px;
         border-radius: 6px;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
+        box-sizing: border-box;
     }
 
     :global(.custom-select.member-role-dropdown) {
@@ -1482,73 +1575,98 @@
         }
 
         .sidebar {
-            width: 100%;
-            border-right: none;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--panel-bg);
+            display: none;
         }
 
-        .library-list {
+        .mobile-library-bar {
             display: flex;
-            flex-direction: row;
-            overflow-x: auto;
-            padding: 10px 12px;
-            gap: 8px;
-            align-items: center;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px 16px;
             border-bottom: 1px solid var(--border-color);
-        }
-
-        .list-header,
-        .shared-header {
-            margin: 0;
-            padding: 0;
-            white-space: nowrap;
-        }
-
-        .lib-item {
-            white-space: nowrap;
-            margin: 0;
+            background: var(--bg-color);
             flex-shrink: 0;
         }
 
-        .lib-item-meta {
-            display: none;
-        }
-
-        .create-section {
+        .mobile-library-selector-row {
             display: flex;
-            flex-wrap: wrap;
             align-items: center;
             gap: 8px;
-            padding: 10px 12px;
         }
 
-        .create-section h4 {
-            display: none;
-        }
-
-        .create-section .form-input {
-            margin-bottom: 0;
-            flex: 1 1 140px;
+        .mobile-library-picker {
+            flex: 1 1 0;
             min-width: 0;
         }
 
-        .create-section .btn-create {
-            width: auto;
-            flex-shrink: 0;
+        .mobile-create-toggle {
+            flex: 0 0 44px;
+            width: 44px;
+            height: 44px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--panel-bg);
+            color: var(--text-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
         }
 
-        .create-section .inline-error {
-            width: 100%;
+        .mobile-create-toggle.active {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .mobile-create-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .mobile-create-input {
+            margin-bottom: 0;
+            flex: 1 1 0;
+            min-width: 0;
+            height: 44px;
+        }
+
+        .mobile-create-submit {
+            width: auto;
+            flex-shrink: 0;
+            height: 44px;
+            padding: 0 16px;
+        }
+
+        .mobile-create-error {
             margin: 0;
+        }
+
+        .modal-body :global(.custom-select .select-button) {
+            min-height: 44px;
+            height: auto;
+            padding: 10px 12px;
+            font-size: 15px;
+            border-radius: 6px;
+        }
+
+        :global(.member-role-dropdown .select-button) {
+            min-height: 36px !important;
+            height: 36px !important;
+            padding: 0 10px !important;
+            font-size: 14px !important;
         }
 
         .tabs {
             padding: 0 12px;
+            gap: 0;
         }
 
         .tab {
-            padding: 10px 12px;
+            flex: 1;
+            text-align: center;
+            padding: 12px 8px;
         }
 
         .main-content,
@@ -1557,7 +1675,7 @@
         }
 
         .tab-pane {
-            padding: 16px;
+            padding: 20px 16px;
         }
 
         .transfer-grid {

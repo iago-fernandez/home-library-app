@@ -204,7 +204,7 @@
     }
 
     .close-btn:hover {
-        background-color: var(--hover-color, rgba(0, 0, 0, 0.05));
+        background-color: var(--bg-color);
         color: var(--text-main);
     }
 
@@ -223,30 +223,6 @@
         overflow-y: auto;
         padding: 16px 0;
         flex-shrink: 0;
-    }
-
-    @media (max-width: 768px) {
-        .modal-body {
-            flex-direction: column;
-            overflow-y: auto;
-        }
-
-        .settings-nav {
-            width: 100%;
-            border-right: none;
-            border-bottom: 1px solid var(--border-color);
-            flex-direction: row;
-            overflow-x: auto;
-            padding: 8px 0;
-            white-space: nowrap;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .settings-content {
-            flex: 1 !important;
-            padding: 16px !important;
-            overflow-y: auto;
-        }
     }
 
     .nav-section {
@@ -271,12 +247,12 @@
 
     .accordion-header:hover {
         color: var(--text-main);
-        background: var(--hover-color, rgba(0, 0, 0, 0.02));
+        background: var(--bg-color);
     }
 
     .accordion-header.active {
         color: var(--primary-color);
-        background: var(--hover-color, rgba(0, 0, 0, 0.04));
+        background: var(--secondary-color);
         border-right: 3px solid var(--primary-color);
     }
 
@@ -342,6 +318,65 @@
     }
     .scroll-pane::-webkit-scrollbar-thumb:hover {
         background-color: var(--text-muted);
+    }
+
+    @media (max-width: 768px) {
+        .modal-overlay {
+            padding: 0;
+        }
+
+        .modal-body {
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .settings-nav {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid var(--border-color);
+            flex-direction: row;
+            overflow-x: auto;
+            padding: 0 8px;
+            gap: 4px;
+            background-color: var(--panel-bg);
+            flex-shrink: 0;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .settings-nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-section {
+            flex-shrink: 0;
+        }
+
+        .accordion-header {
+            padding: 12px 12px;
+            border-right: none;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            background: transparent;
+        }
+
+        .accordion-header:hover {
+            background: transparent;
+        }
+
+        .accordion-header.active {
+            border-right: none;
+            border-bottom: 2px solid var(--primary-color);
+            background: transparent;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .settings-content {
+            flex: 1;
+            padding: 20px 16px;
+            overflow-y: auto;
+        }
     }
 
     @keyframes fadeIn {

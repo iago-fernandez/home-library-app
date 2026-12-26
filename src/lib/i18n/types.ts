@@ -69,6 +69,7 @@ export interface TranslationDictionary {
     };
     grid: {
         sortBy: string;
+        sortOrder: string;
         defaultSort: string;
         allColumns: string;
         title: string;

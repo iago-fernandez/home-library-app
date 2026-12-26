@@ -6,7 +6,6 @@
     export let field: string;
     export let query: string = '';
     export let isOpen: boolean = false;
-    export let topOffset: number = 0;
     
     const dispatch = createEventDispatcher<{ select: string }>();
     
@@ -72,7 +71,7 @@
 </script>
 
 {#if isOpen && suggestions.length > 0}
-    <ul class="autocomplete-dropdown" style="top: {topOffset}px" class:loading role="listbox">
+    <ul class="autocomplete-dropdown" class:loading role="listbox">
         {#each suggestions as suggestion, i}
             <li 
                 class:selected={i === selectedIndex}
@@ -91,6 +90,7 @@
 <style>
     .autocomplete-dropdown {
         position: absolute;
+        top: calc(100% + 2px);
         left: 0;
         right: 0;
         z-index: 50;
@@ -114,7 +114,7 @@
     }
 
     li:hover, li.selected {
-        background-color: var(--hover-bg);
+        background-color: var(--bg-color);
         color: var(--primary-color);
     }
 </style>

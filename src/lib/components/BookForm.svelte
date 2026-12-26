@@ -264,6 +264,7 @@
             else if (!proposed.isbn_13 && cleanQuery.length === 13) proposed.isbn_13 = queryParam;
 
             const conflicts: any[] = [];
+            let clearedAnyError = false;
             
             // Process proposed fields
             for (const [field, val] of Object.entries(proposed)) {
@@ -286,6 +287,10 @@
                         imagePreviewUrl = val;
                         selectedImageFile = undefined;
                     }
+                    if (errors[field]) {
+                        delete errors[field];
+                        clearedAnyError = true;
+                    }
                     addHighlight(field);
                 } else if (isDifferent) {
                     // It's a conflict
@@ -297,6 +302,10 @@
                         apply: false
                     });
                 }
+            }
+
+            if (clearedAnyError) {
+                errors = { ...errors };
             }
 
             if (conflicts.length > 0) {
@@ -378,6 +387,11 @@
     }
 
     // Reactive watcher for special custom components that might not bubble Native events nicely:
+    $: if (formData.title?.trim() && errors.title) {
+        delete errors.title;
+        errors = { ...errors };
+    }
+
     $: if (formData.authors && formData.authors.length > 0 && errors.authors) {
         delete errors.authors;
         errors = { ...errors };
@@ -420,7 +434,10 @@
     </div>
 {/if}
 
-<form class="book-form" novalidate on:submit|preventDefault={() => handleSubmit(false)} on:input={handleInput} use:clearHighlightOnInteraction>
+<form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={() => {
+    if ((document.activeElement as HTMLElement | null)?.id === 'smart_fetch_input') return;
+    handleSubmit(false);
+}} on:input={handleInput} use:clearHighlightOnInteraction>
     <div class="form-header">
         <h3>{initialData ? $t.form.editBook : $t.form.addNewBook}</h3>
         <div class="header-actions">
@@ -448,7 +465,21 @@
                         bind:value={fetchId}
                         placeholder={$t.form.fetchPlaceholder}
                         class="fetch-input"
-                        on:keydown={(e) => e.key === 'Enter' && handleAutoFill()}
+                        autocomplete="off"
+                        spellcheck="false"
+                        on:keydown={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleAutoFill();
+                            }
+                        }}
+                        on:keypress={(e) => {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                            }
+                        }}
                 />
                 <div class="smart-fetch-actions">
                     <button type="button" class="btn-scan" on:click={() => showBarcodeScanner = true} title={$t.form.scanBarcode}>
@@ -467,7 +498,7 @@
             {/if}
             {#if duplicateBook}
                 <div class="duplicate-isbn-warning" role="status">
-                    <AlertTriangle size={16} />
+                    <AlertTriangle size={14} />
                     <span>{$t.form.duplicateIsbnWarning(duplicateBook.title)}</span>
                 </div>
             {/if}
@@ -476,21 +507,21 @@
         <CollapsibleFieldset id="identifiers" sectionTitle={$t.form.identifiers}>
             <div class="input-row" class:error={!!errors.isbn_13} class:highlight-autofill={autoFilledFields.has('isbn_13')}>
                 <label for="isbn_13">{$t.form.isbn13}</label>
-                <input type="text" id="isbn_13" bind:value={formData.isbn_13} />
+                <input type="text" id="isbn_13" bind:value={formData.isbn_13} autocomplete="off" spellcheck="false" />
                 {#if errors.isbn_13}<span class="error-text">{errors.isbn_13}</span>{/if}
             </div>
             <div class="input-row" class:error={!!errors.isbn_10} class:highlight-autofill={autoFilledFields.has('isbn_10')}>
                 <label for="isbn_10">{$t.form.isbn10}</label>
-                <input type="text" id="isbn_10" bind:value={formData.isbn_10} />
+                <input type="text" id="isbn_10" bind:value={formData.isbn_10} autocomplete="off" spellcheck="false" />
                 {#if errors.isbn_10}<span class="error-text">{errors.isbn_10}</span>{/if}
             </div>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('open_library_id')}>
                 <label for="open_library_id">{$t.form.openLibraryId}</label>
-                <input type="text" id="open_library_id" bind:value={formData.open_library_id} />
+                <input type="text" id="open_library_id" bind:value={formData.open_library_id} autocomplete="off" spellcheck="false" />
             </div>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('oclc_number')}>
                 <label for="oclc_number">{$t.form.oclcNumber}</label>
-                <input type="text" id="oclc_number" bind:value={formData.oclc_number} />
+                <input type="text" id="oclc_number" bind:value={formData.oclc_number} autocomplete="off" spellcheck="false" />
             </div>
         </CollapsibleFieldset>
 
@@ -531,7 +562,7 @@
                     </div>
                     <div class="input-row" style="width: 100%;" class:highlight-autofill={autoFilledFields.has('cover_url')}>
                         <label for="cover_url_manual">{$t.form.externalUrl}</label>
-                        <input type="url" id="cover_url_manual" bind:value={formData.cover_url} on:input={() => { imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; }} />
+                        <input type="url" id="cover_url_manual" autocomplete="off" spellcheck="false" bind:value={formData.cover_url} on:input={() => { imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; }} />
                     </div>
                 </div>
             </div>
@@ -562,16 +593,16 @@
         <CollapsibleFieldset id="core_metadata" sectionTitle={$t.form.coreMetadata}>
             <div class="input-row" class:error={!!errors.title} class:highlight-autofill={autoFilledFields.has('title')}>
                 <label for="title">{$t.form.title} <span class="required">*</span></label>
-                <AutoExpandTextarea id="title" bind:value={formData.title} required={true} autocompleteField="title" />
+                <AutoExpandTextarea id="title" bind:value={formData.title} required={true} />
                 {#if errors.title}<span class="error-text">{errors.title}</span>{/if}
             </div>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('subtitle')}>
                 <label for="subtitle">{$t.form.subtitle}</label>
-                <AutoExpandTextarea id="subtitle" bind:value={formData.subtitle} autocompleteField="subtitle" />
+                <AutoExpandTextarea id="subtitle" bind:value={formData.subtitle} />
             </div>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('original_title')}>
                 <label for="original_title">{$t.form.originalTitle}</label>
-                <AutoExpandTextarea id="original_title" bind:value={formData.original_title} autocompleteField="original_title" />
+                <AutoExpandTextarea id="original_title" bind:value={formData.original_title} />
             </div>
             <div class="input-row" class:error={!!errors.authors} class:highlight-autofill={autoFilledFields.has('authors')}>
                 <label for="authors">{$t.form.authors} <span class="required">*</span></label>
@@ -733,15 +764,15 @@
             </div>
             <div class="input-row">
                 <label for="room">{$t.form.room}</label>
-                <AutoExpandTextarea id="room" bind:value={formData.location_room} autocompleteField="room" />
+                <AutoExpandTextarea id="room" bind:value={formData.location_room} autocompleteField="location_room" />
             </div>
             <div class="input-row">
                 <label for="bookcase">{$t.form.bookcase}</label>
-                <AutoExpandTextarea id="bookcase" bind:value={formData.location_bookcase} autocompleteField="bookcase" />
+                <AutoExpandTextarea id="bookcase" bind:value={formData.location_bookcase} autocompleteField="location_bookcase" />
             </div>
             <div class="input-row">
                 <label for="location_shelf">{$t.form.shelf}</label>
-                <AutoExpandTextarea id="location_shelf" bind:value={formData.location_shelf} autocompleteField="shelf" />
+                <AutoExpandTextarea id="location_shelf" bind:value={formData.location_shelf} autocompleteField="location_shelf" />
             </div>
             <div class="input-row" class:error={!!errors.location_position}>
                 <label for="location_position">{$t.form.position}</label>
@@ -814,7 +845,7 @@
             {#if formData.is_loaned}
                 <div class="input-row">
                     <label for="loaned_to">{$t.form.loanedTo}</label>
-                    <AutoExpandTextarea id="loaned_to" bind:value={formData.loaned_to} autocompleteField="loaned_to" />
+                    <AutoExpandTextarea id="loaned_to" bind:value={formData.loaned_to} />
                 </div>
                 <div class="input-grid">
                     <div class="input-row">
@@ -883,16 +914,17 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background-color: var(--secondary-color, var(--button-bg));
-        color: var(--primary-color);
-        border: 1px solid var(--primary-color);
+        background-color: var(--button-bg);
+        color: var(--text-main);
+        border: 1px solid var(--button-border);
         font-weight: 500;
         white-space: nowrap;
     }
 
     .btn-save-scan:hover {
-        background-color: var(--primary-color);
-        color: #ffffff;
+        background-color: var(--bg-color);
+        border-color: var(--primary-color);
+        color: var(--primary-color);
     }
 
     .btn-secondary {
@@ -915,7 +947,7 @@
         background-color: var(--bg-color);
         border: 1px solid var(--border-color);
         border-radius: 8px;
-        padding: 16px 16px 8px 16px;
+        padding: 16px;
         margin-bottom: 24px;
     }
 
@@ -923,8 +955,8 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        color: var(--primary-color);
-        margin-bottom: 16px;
+        color: var(--text-main);
+        margin-bottom: 6px;
     }
 
     .autofill-header h4 {
@@ -934,7 +966,7 @@
     }
 
     .autofill-desc {
-        margin: 0 0 16px 0;
+        margin: 0 0 12px 0;
         font-size: 13px;
         color: var(--text-muted);
     }
@@ -942,7 +974,7 @@
     .smart-fetch-container {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 10px;
         margin-bottom: 0;
     }
 
@@ -978,7 +1010,7 @@
     .fetch-input {
         flex: 1;
         padding: 8px 12px;
-        border: 1px solid var(--primary-color);
+        border: 1px solid var(--border-color);
         border-radius: 4px;
         font-size: 13px;
         background-color: var(--panel-bg);
@@ -1052,13 +1084,11 @@
 
     .cover-preview.interactive {
         cursor: zoom-in;
-        transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+        transition: border-color 0.15s ease;
     }
 
     .cover-preview.interactive:hover {
         border-color: var(--primary-color);
-        transform: scale(1.02);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     }
 
     .cover-actions {
@@ -1103,72 +1133,6 @@
     .input-grid > * {
         flex: 1;
         min-width: 0;
-    }
-
-    @media (max-width: 768px) {
-        .form-header {
-            flex-shrink: 0;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .header-actions {
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            margin-left: auto;
-        }
-
-        .form-header button {
-            min-height: 38px;
-            padding: 8px 12px;
-            font-size: 13px;
-        }
-
-        .form-scroll-area {
-            padding-right: 2px;
-            padding-left: 2px;
-            padding-bottom: max(24px, env(safe-area-inset-bottom));
-            gap: 16px;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .autofill-banner {
-            padding: 12px;
-            margin-bottom: 16px;
-        }
-
-        .smart-fetch-actions {
-            flex-wrap: wrap;
-        }
-
-        .btn-scan,
-        .btn-autofill {
-            min-height: 40px;
-            flex: 1 1 165px;
-        }
-
-        .cover-upload-container {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 12px;
-        }
-
-        .cover-preview {
-            align-self: center;
-        }
-
-        .cover-buttons-row {
-            flex-wrap: wrap;
-        }
-
-        .cover-buttons-row .btn-secondary {
-            min-height: 40px;
-            flex: 1 1 140px;
-        }
-
-        .input-grid {
-            flex-direction: column !important;
-        }
     }
 
     .checkbox-row {
@@ -1238,44 +1202,34 @@
         border-color: var(--input-focus);
     }
 
-    .fetch-error-message, .fetch-success-message {
-        font-size: 13px;
-        margin-top: 12px;
+    .fetch-error-message,
+    .fetch-success-message,
+    .duplicate-isbn-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin-top: 10px;
         margin-bottom: 0;
+        font-size: 12.5px;
+        line-height: 1.45;
         font-weight: 500;
-        padding: 8px 12px;
-        border-radius: 4px;
     }
 
     .fetch-error-message {
         color: var(--danger-color);
-        background-color: color-mix(in srgb, var(--danger-color) 10%, transparent);
-        border: 1px solid color-mix(in srgb, var(--danger-color) 30%, transparent);
     }
 
     .fetch-success-message {
-        color: #059669; /* emerald 600 */
-        background-color: color-mix(in srgb, #10b981 10%, transparent);
-        border: 1px solid color-mix(in srgb, #10b981 30%, transparent);
+        color: #047857;
     }
 
     .duplicate-isbn-warning {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-        margin-top: 10px;
-        padding: 8px 12px;
-        border-radius: 4px;
-        font-size: 12px;
-        font-weight: 500;
-        color: #b45309;
-        background-color: color-mix(in srgb, #f59e0b 12%, transparent);
-        border: 1px solid color-mix(in srgb, #f59e0b 35%, transparent);
+        color: #92400e;
     }
 
     .duplicate-isbn-warning :global(svg) {
         flex-shrink: 0;
-        margin-top: 1px;
+        margin-top: 2px;
     }
 
     .cover-candidates-section {
@@ -1397,6 +1351,70 @@
         background-color: transparent !important;
         border: none !important;
     }
-    
 
+    @media (max-width: 768px) {
+        .form-header {
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-actions {
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            margin-left: auto;
+        }
+
+        .form-header button {
+            min-height: 38px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .form-scroll-area {
+            padding-right: 2px;
+            padding-left: 2px;
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            gap: 16px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .autofill-banner {
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        .smart-fetch-actions {
+            flex-wrap: wrap;
+        }
+
+        .btn-scan,
+        .btn-autofill {
+            min-height: 40px;
+            flex: 1 1 165px;
+        }
+
+        .cover-upload-container {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 12px;
+        }
+
+        .cover-preview {
+            align-self: center;
+        }
+
+        .cover-buttons-row {
+            flex-wrap: wrap;
+        }
+
+        .cover-buttons-row .btn-secondary {
+            min-height: 40px;
+            flex: 1 1 140px;
+        }
+
+        .input-grid {
+            flex-direction: column !important;
+        }
+    }
 </style>

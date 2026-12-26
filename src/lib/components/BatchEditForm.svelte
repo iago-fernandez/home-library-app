@@ -224,7 +224,7 @@
     }
 </script>
 
-<form class="book-form" novalidate on:submit|preventDefault={handleSave} on:input={handleInput} on:change={handleInput}>
+<form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={handleSave} on:input={handleInput} on:change={handleInput}>
     <div class="form-header">
         <h3>{$t.batchEdit.title} ({$selectedIds.length})</h3>
         <div class="header-actions">
@@ -592,28 +592,6 @@
         min-width: 0;
     }
 
-    @media (max-width: 768px) {
-        .form-header {
-            flex-shrink: 0;
-            gap: 12px;
-        }
-
-        .form-header button {
-            min-height: 38px;
-            padding: 8px 14px;
-            font-size: 14px;
-        }
-
-        .form-scroll-area {
-            padding-bottom: max(24px, env(safe-area-inset-bottom));
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .input-grid {
-            flex-direction: column !important;
-        }
-    }
-
     .checkbox-row {
         display: flex;
         flex-direction: row;
@@ -679,6 +657,28 @@
         margin-top: 4px;
         display: block;
         animation: fadeIn 0.2s ease-out;
+    }
+
+    @media (max-width: 768px) {
+        .form-header {
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .form-header button {
+            min-height: 38px;
+            padding: 8px 14px;
+            font-size: 14px;
+        }
+
+        .form-scroll-area {
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .input-grid {
+            flex-direction: column !important;
+        }
     }
 </style>
 

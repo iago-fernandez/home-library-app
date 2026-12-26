@@ -189,52 +189,6 @@
         font-weight: 500;
     }
 
-    @media (max-width: 768px) {
-        .workspace-panel {
-            padding: 0;
-            position: relative;
-        }
-        .column-list {
-            padding-right: 0 !important;
-        }
-        
-        .panel-header {
-            flex-direction: row;
-            align-items: center;
-            gap: 12px;
-            padding-bottom: 12px;
-        }
-
-        .reset-btn {
-            flex-shrink: 0;
-            align-self: center;
-        }
-
-        .view-tabs {
-            background-color: var(--button-bg, #f1f5f9) !important;
-            padding: 4px !important;
-            border-radius: 8px !important;
-            gap: 4px !important;
-            flex: 1;
-        }
-
-        .view-tabs button {
-            background: transparent !important;
-            border: none !important;
-            flex: 1;
-            justify-content: center;
-            transition: all 0.2s ease;
-            box-shadow: none !important;
-        }
-
-        .view-tabs button.active {
-            background: var(--panel-bg, #ffffff) !important;
-            color: var(--primary-color) !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1) !important;
-            border: none !important;
-        }
-    }
-
     .panel-info {
         margin-bottom: 16px;
     }
@@ -304,7 +258,7 @@
 
     .column-item.dragging {
         opacity: 0.5;
-        background-color: var(--hover-color);
+        background-color: var(--bg-color);
     }
 
     .drag-handle {
@@ -337,5 +291,51 @@
     .checkbox-label input:disabled + span {
         color: var(--text-muted);
         opacity: 0.5;
+    }
+
+    @media (max-width: 768px) {
+        .workspace-panel {
+            padding: 0;
+            position: relative;
+        }
+        .column-list {
+            padding-right: 0;
+        }
+
+        .panel-header {
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 12px;
+        }
+
+        .reset-btn {
+            flex-shrink: 0;
+            align-self: center;
+        }
+
+        .view-tabs {
+            background-color: var(--bg-color);
+            padding: 4px;
+            border-radius: 8px;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .view-tabs button {
+            background: transparent;
+            border: none;
+            flex: 1;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: none;
+        }
+
+        .view-tabs button.active {
+            background: var(--panel-bg);
+            color: var(--primary-color);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: none;
+        }
     }
 </style>

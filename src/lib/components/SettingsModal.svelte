@@ -170,15 +170,15 @@
                         {#if $authStore.user}
                             <div class="form-group" style="margin-top: 24px;">
                                 <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.changeUsername || 'Change Username'}</div>
-                                <input type="text" bind:value={accountUsername} class="account-input" />
+                                <input type="text" bind:value={accountUsername} class="account-input" autocomplete="username" />
                             </div>
                             <div class="form-group" style="margin-top: 24px;">
                                 <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.updatePassword || 'New Password'}</div>
-                                <input type="password" bind:value={accountPassword} placeholder="..." class="account-input" />
+                                <input type="password" bind:value={accountPassword} placeholder="..." class="account-input" autocomplete="new-password" />
                             </div>
                             <div class="form-group" style="margin-top: 16px;">
                                 <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.confirmPassword || 'Confirm Password'}</div>
-                                <input type="password" bind:value={confirmPassword} placeholder="..." class="account-input" />
+                                <input type="password" bind:value={confirmPassword} placeholder="..." class="account-input" autocomplete="new-password" />
                             </div>
                             {#if accountError}
                                 <p class="error-msg">{accountError}</p>
@@ -480,83 +480,6 @@
         flex-shrink: 0;
     }
 
-    @media (max-width: 768px) {
-        .modal-body {
-            flex-direction: column;
-            height: auto !important;
-            overflow-y: hidden;
-        }
-
-        .settings-nav {
-            width: 100%;
-            border-right: none;
-            border-bottom: 1px solid var(--border-color);
-            padding: 0;
-            display: flex;
-            flex-direction: row;
-            justify-content: space-around;
-            background-color: var(--panel-bg);
-            z-index: 10;
-        }
-
-        .settings-content {
-            flex: 1 !important;
-            padding: 16px 12px !important;
-            overflow-y: auto;
-            background-color: var(--bg-color);
-            overflow-x: hidden;
-        }
-        
-        .workspace-wrapper {
-            margin: -16px -12px !important;
-        }
-        
-        .accordion-header {
-            flex-direction: column;
-            justify-content: center;
-            gap: 4px;
-            padding: 12px 8px;
-            border-right: none !important;
-            border-bottom: 2px solid transparent;
-            font-size: 11px;
-            text-align: center;
-            color: var(--text-muted);
-            flex: 1;
-        }
-        .accordion-header :global(svg) {
-            margin-bottom: 2px;
-            width: 20px;
-            height: 20px;
-        }
-        .accordion-header.active {
-            border-bottom: 2px solid var(--primary-color) !important;
-            color: var(--primary-color);
-            background: transparent;
-        }
-
-        /* Hide sub-menus on mobile, users can scroll down */
-        .accordion-content {
-            display: none !important;
-        }
-
-        /* Card layout for settings sections on mobile */
-        .setting-group {
-            background: var(--panel-bg);
-            border-radius: 12px;
-            padding: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            border: 1px solid var(--border-color);
-            margin-bottom: 16px !important;
-        }
-        
-        .section-title {
-            font-size: 15px;
-            margin-bottom: 16px !important;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
-        }
-    }
-
     .nav-section {
         display: flex;
         flex-direction: column;
@@ -665,9 +588,9 @@
     }
     .danger-zone {
         padding: 16px;
-        border: 1px solid var(--danger-color);
-        border-radius: 8px;
-        background-color: #FEF2F2;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        border-radius: 6px;
+        background-color: transparent;
     }
 
     .zoom-slider {
@@ -911,42 +834,147 @@
     }
 
     .provider-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--border-color);
     }
 
     .provider-toggle {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 10px 12px;
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        background: var(--bg-color);
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--border-color);
+        background: transparent;
         color: var(--text-main);
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 400;
         cursor: pointer;
-        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .provider-toggle:hover {
+        background: var(--bg-color);
     }
 
     .provider-toggle.enabled {
-        border-color: var(--primary-color);
-        background: var(--secondary-color, var(--panel-bg));
+        font-weight: 500;
     }
 
     .provider-toggle input[type='checkbox'] {
         accent-color: var(--primary-color);
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
         flex-shrink: 0;
         cursor: pointer;
+        margin: 0;
     }
 
-    @media (max-width: 600px) {
-        .provider-grid {
-            grid-template-columns: 1fr;
+    @media (max-width: 768px) {
+        .modal-body {
+            flex-direction: column;
+            height: auto;
+            overflow-y: hidden;
+        }
+
+        .settings-nav {
+            width: 100%;
+            border-right: none;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            display: flex;
+            flex-direction: row;
+            background-color: var(--panel-bg);
+            z-index: 10;
+        }
+
+        .nav-section {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .accordion-header {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 8px;
+            width: 100%;
+            border-right: none;
+            border-bottom: 2px solid transparent;
+            font-size: 12px;
+            text-align: center;
+            color: var(--text-muted);
+            background: transparent;
+        }
+
+        .accordion-header:hover {
+            background: transparent;
+            color: var(--text-main);
+        }
+
+        .accordion-header :global(svg) {
+            margin-bottom: 2px;
+            width: 20px;
+            height: 20px;
+        }
+
+        .accordion-header.active {
+            border-right: none;
+            border-bottom: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            background: transparent;
+            font-weight: 600;
+        }
+
+        .accordion-content {
+            display: none;
+        }
+
+        .settings-content {
+            flex: 1;
+            padding: 20px 16px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: var(--panel-bg);
+        }
+
+        .workspace-wrapper {
+            margin: 0;
+            min-height: 0;
+        }
+
+        .preferences-container {
+            gap: 0;
+        }
+
+        .setting-group {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            padding: 20px 0 !important;
+            margin-bottom: 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .setting-group:first-child {
+            padding-top: 4px !important;
+        }
+
+        .setting-group:last-child {
+            border-bottom: none;
+        }
+
+        .section-title {
+            font-size: 14px;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        :global(.settings-select .select-button) {
+            min-height: 44px;
+            padding: 10px 12px;
+            font-size: 15px;
         }
     }
 </style>

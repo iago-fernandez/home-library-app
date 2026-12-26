@@ -10,7 +10,6 @@
 
     let inputValue = '';
     let inputElement: HTMLInputElement;
-    let containerElement: HTMLDivElement;
     let isAutocompleteOpen = false;
     let autocompleteComponent: AutocompleteDropdown;
 
@@ -81,7 +80,6 @@
 
 <div
         class="chip-input-container"
-        bind:this={containerElement}
         role="button"
         tabindex="0"
         on:click={() => inputElement.focus()}
@@ -114,7 +112,6 @@
             field={autocompleteField}
             query={inputValue}
             bind:isOpen={isAutocompleteOpen}
-            topOffset={containerElement ? containerElement.offsetHeight + 2 : 0}
             on:select={handleSelect}
         />
     {/if}
@@ -147,10 +144,10 @@
     .chip {
         display: flex;
         align-items: center;
-        background-color: var(--secondary-color);
-        border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
-        border-radius: 16px;
-        padding: 2px 6px 2px 10px;
+        background-color: var(--bg-color);
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        padding: 2px 6px 2px 8px;
         font-size: 12px;
         color: var(--text-main);
         gap: 4px;
@@ -167,17 +164,17 @@
         justify-content: center;
         background: transparent;
         border: none;
-        border-radius: 50%;
+        border-radius: 3px;
         width: 16px;
         height: 16px;
-        color: var(--text-main);
+        color: var(--text-muted);
         cursor: pointer;
         padding: 0;
         transition: background-color 0.1s;
     }
 
     .chip-remove:hover {
-        background-color: var(--bg-color);
+        background-color: var(--border-color);
         color: var(--danger-color);
     }
 

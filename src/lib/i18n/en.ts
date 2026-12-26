@@ -313,6 +313,7 @@ export const en: TranslationDictionary = {
     },
     grid: {
         sortBy: 'Sort by',
+        sortOrder: 'Toggle sort order',
         defaultSort: '-',
         allColumns: 'All Columns',
         title: 'Title',
@@ -521,7 +522,7 @@ export const en: TranslationDictionary = {
         coverCandidatesLabel: 'Available covers',
         coverCandidateAlt: (index) => `Cover option ${index}`,
         previewCover: 'Preview cover',
-        fetchPlaceholder: 'Enter ISBN, OCLC, or OLID...',
+        fetchPlaceholder: 'ISBN, OCLC, or OpenLibrary ID',
         coverImage: 'Cover Image',
         coverPreviewAlt: 'Cover Preview',
         selectFileOrCamera: 'Upload Image',

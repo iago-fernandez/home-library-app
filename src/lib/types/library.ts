@@ -54,4 +54,3 @@ export interface DuplicateGroup {
     key: string;
     books: DuplicateBookSummary[];
 }
-

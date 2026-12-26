@@ -1033,6 +1033,7 @@
                             bind:value={rule.value}
                             placeholder="..."
                             class="rule-input"
+                            autocomplete="off"
                             on:input={triggerDebouncedFilter}
                     />
                     <button
@@ -1051,6 +1052,7 @@
                             bind:value={rule.value}
                             placeholder="0"
                             class="rule-input"
+                            autocomplete="off"
                             on:input={triggerDebouncedFilter}
                     />
                   {:else if rule.inputType === 'date'}
@@ -1378,10 +1380,10 @@
   .filter-chip {
     display: flex;
     align-items: center;
-    background-color: var(--secondary-color);
-    border: 1px solid color-mix(in srgb, var(--primary-color) 40%, transparent);
-    border-radius: 16px;
-    padding: 2px 4px 2px 10px;
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 3px 6px 3px 8px;
     font-size: 12px;
     color: var(--text-main);
   }
@@ -1404,19 +1406,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--border-color);
+    background: transparent;
     border: none;
-    border-radius: 50%;
+    border-radius: 3px;
     width: 18px;
     height: 18px;
-    color: var(--primary-color);
+    color: var(--text-muted);
     cursor: pointer;
     padding: 0;
   }
 
   .chip-remove:hover {
-    background: var(--accent-color);
-    color: white;
+    background: var(--border-color);
+    color: var(--danger-color);
   }
 
   .grid-wrapper {

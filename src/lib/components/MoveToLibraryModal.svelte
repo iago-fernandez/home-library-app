@@ -137,15 +137,6 @@
     .library-grid::-webkit-scrollbar { width: 8px; }
     .library-grid::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
 
-    @media (max-width: 768px) {
-        .modal-body {
-            padding: 16px;
-        }
-        .library-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
     .error-banner {
         background-color: rgba(239, 68, 68, 0.1);
         color: #ef4444;
@@ -194,4 +185,13 @@
     }
     .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+        .modal-body {
+            padding: 16px;
+        }
+        .library-grid {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
