@@ -5,7 +5,7 @@
     import { dialogStore } from '#lib/stores/dialog';
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
-    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders } from '#lib/stores/preferences';
+    import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders, autofillGroups, availableAutofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
     import { X, User, Sliders, Layout, Monitor, Keyboard, RotateCcw } from 'lucide-svelte';
     import { onMount } from 'svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';
@@ -117,6 +117,21 @@
             metadataProviders.set([...current, providerId]);
         }
     }
+
+    function toggleAutofillGroup(groupId: string) {
+        const current = $autofillGroups;
+        if (current.includes(groupId)) {
+            if (current.length <= 1) return;
+            autofillGroups.set(current.filter((id) => id !== groupId));
+        } else {
+            autofillGroups.set([...current, groupId]);
+        }
+    }
+
+    function resetAutofillSettings() {
+        autofillGroups.reset();
+        autofillReviewAlways.reset();
+    }
 </script>
 
 <div class="modal-overlay" role="presentation" on:mousedown|self={onClose}>
@@ -143,6 +158,7 @@
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-dateformat')}>{$t.settings.dateFormat || 'Date Format'}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-autocomplete')}>{$t.settings.autocompleteSuggestions}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-metadata-sources')}>{$t.settings.metadataSources}</button>
+                            <button class="nav-sub-item" on:click={() => scrollToSection('sec-autofill')}>{$t.settings.autofillSettings}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-shortcuts')}>{$t.settings.shortcutsTab}</button>
                         </div>
                     {/if}
@@ -330,6 +346,38 @@
                                         </label>
                                     {/each}
                                 </div>
+                            </div>
+
+                            <div id="sec-autofill" class="setting-group" style="padding-bottom: 1rem;">
+                                <div class="group-header">
+                                    <h3 class="section-title" style="margin-bottom: 4px;">{$t.settings.autofillSettings}</h3>
+                                    <button class="reset-btn" style="margin-left:auto" on:click={resetAutofillSettings} title={$t.settings.resetToDefaults}>
+                                        <RotateCcw size={16} />
+                                    </button>
+                                </div>
+                                <p class="setting-hint" style="margin-top: 0; margin-bottom: 12px;">{$t.settings.autofillGroupsDesc}</p>
+                                <div class="provider-grid">
+                                    {#each availableAutofillGroups as group}
+                                        {@const enabled = $autofillGroups.includes(group.id)}
+                                        <label class="provider-toggle" class:enabled={enabled}>
+                                            <input
+                                                type="checkbox"
+                                                checked={enabled}
+                                                disabled={enabled && $autofillGroups.length <= 1}
+                                                on:change={() => toggleAutofillGroup(group.id)}
+                                            />
+                                            <span>{$t.settings.autofillGroupLabels[group.id] || group.id}</span>
+                                        </label>
+                                    {/each}
+                                </div>
+                                <label class="provider-toggle" class:enabled={$autofillReviewAlways} style="margin-top: 12px;">
+                                    <input
+                                        type="checkbox"
+                                        bind:checked={$autofillReviewAlways}
+                                    />
+                                    <span>{$t.settings.autofillReviewAlways}</span>
+                                </label>
+                                <p class="setting-hint" style="margin-top: 6px; margin-bottom: 0;">{$t.settings.autofillReviewAlwaysHint}</p>
                             </div>
 
                             <div id="sec-shortcuts" class="setting-group">

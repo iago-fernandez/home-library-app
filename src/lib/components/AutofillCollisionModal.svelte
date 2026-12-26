@@ -4,7 +4,12 @@
     import { createEventDispatcher } from 'svelte';
 
     export let isOpen = false;
+    export let mode: 'conflicts' | 'review' = 'conflicts';
     export let conflicts: Array<{ field: string, label: string, current: any, fetched: any, apply: boolean }> = [];
+
+    function isEmptyValue(val: unknown): boolean {
+        return Array.isArray(val) ? val.length === 0 : val === undefined || val === null || val === '';
+    }
 
     const dispatch = createEventDispatcher();
 
@@ -30,14 +35,14 @@
     <div class="modal-backdrop" role="presentation" on:click={close} on:keydown={(e) => {if(e.key === 'Escape') close()}}>
         <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
             <div class="modal-header">
-                <h3>{$t.form.autofillConflictsTitle}</h3>
+                <h3>{mode === 'review' ? $t.form.autofillReviewTitle : $t.form.autofillConflictsTitle}</h3>
                 <button class="btn-close" on:click={close} aria-label={$t.common.close}>
                     <X size={20} />
                 </button>
             </div>
             
             <div class="modal-body">
-                <p class="description">{$t.form.autofillConflictsDesc}</p>
+                <p class="description">{mode === 'review' ? $t.form.autofillReviewDesc : $t.form.autofillConflictsDesc}</p>
                 <div class="table-container">
                     <table class="conflict-table">
                         <thead>
@@ -57,7 +62,7 @@
                                         <input type="checkbox" bind:checked={conflict.apply} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
-                                    <td class="old-val">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</td>
+                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)}>{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</td>
                                     <td class="new-val">{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
                                 </tr>
                             {/each}
@@ -158,7 +163,7 @@
         background: var(--panel-bg);
         border: 1px solid var(--border-color);
         border-radius: 6px;
-        overflow: hidden;
+        overflow-x: auto;
     }
 
     .conflict-table {
@@ -196,11 +201,20 @@
         color: var(--text-muted);
         text-decoration: line-through;
         opacity: 0.8;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .old-val.is-empty {
+        text-decoration: none;
+        font-style: italic;
     }
 
     .new-val {
         color: var(--primary-color);
         font-weight: 500;
+        overflow-wrap: anywhere;
+        word-break: break-word;
     }
 
     .modal-footer {

@@ -5,7 +5,7 @@
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
     import { apiClient } from '#lib/api/client';
     import { bookStore } from '#lib/stores/book';
-    import { metadataProviders } from '#lib/stores/preferences';
+    import { metadataProviders, autofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import BookCover from './BookCover.svelte';
@@ -13,7 +13,12 @@
     import BarcodeScannerModal from './BarcodeScannerModal.svelte';
     import CameraCaptureModal from './CameraCaptureModal.svelte';
     import AutofillCollisionModal from './AutofillCollisionModal.svelte';
-    import { areFieldValuesEquivalent, normalizeMetadataForForm } from '../utils/metadataNormalizer';
+    import {
+        areFieldValuesEquivalent,
+        filterProposedMetadataByGroups,
+        normalizeMetadataForForm,
+        type AutofillFieldGroup
+    } from '../utils/metadataNormalizer';
     import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle, X } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
@@ -31,6 +36,7 @@
     let showBarcodeScanner = false;
     let showCameraCapture = false;
     let showCollisionModal = false;
+    let collisionModalMode: 'conflicts' | 'review' = 'conflicts';
     let currentConflicts: any[] = [];
     let autoFilledFields = new Set<string>();
 
@@ -185,8 +191,10 @@
                 return;
             }
 
-            coverCandidates =
-                metadata.cover_candidates && metadata.cover_candidates.length > 0
+            const enabledGroups = $autofillGroups as AutofillFieldGroup[];
+            coverCandidates = !enabledGroups.includes('core')
+                ? []
+                : metadata.cover_candidates && metadata.cover_candidates.length > 0
                     ? metadata.cover_candidates
                     : metadata.cover_url
                         ? [metadata.cover_url]
@@ -219,7 +227,34 @@
                 isbn_13: $t.form.isbn13
             };
 
-            const proposed = normalizeMetadataForForm(metadata, $locale, queryParam);
+            const rawProposed = normalizeMetadataForForm(metadata, $locale, queryParam);
+            const proposed = filterProposedMetadataByGroups(rawProposed, enabledGroups);
+
+            if ($autofillReviewAlways) {
+                const reviewItems: any[] = [];
+                for (const [field, val] of Object.entries(proposed)) {
+                    const currentVal = formData[field as keyof typeof formData];
+                    const isEmpty = Array.isArray(currentVal) ? currentVal.length === 0 : !currentVal;
+                    if (isEmpty || !areFieldValuesEquivalent(field, currentVal, val)) {
+                        reviewItems.push({
+                            field,
+                            label: labels[field] || field,
+                            current: currentVal,
+                            fetched: val,
+                            apply: isEmpty
+                        });
+                    }
+                }
+
+                if (reviewItems.length > 0) {
+                    currentConflicts = reviewItems;
+                    collisionModalMode = 'review';
+                    showCollisionModal = true;
+                } else {
+                    fetchSuccess = $t.form.fetchSuccess;
+                }
+                return;
+            }
 
             const conflicts: any[] = [];
             let clearedAnyError = false;
@@ -260,6 +295,7 @@
 
             if (conflicts.length > 0) {
                 currentConflicts = conflicts;
+                collisionModalMode = 'conflicts';
                 showCollisionModal = true;
             } else {
                 fetchSuccess = $t.form.fetchSuccess;
@@ -275,13 +311,21 @@
 
     function handleApplyConflicts(event: CustomEvent<any[]>) {
         const updates = event.detail;
+        let clearedAnyError = false;
         for (const update of updates) {
             (formData as any)[update.field] = update.value;
-            if (update.field === 'cover_url') {
+            if (update.field === 'cover_url' && typeof update.value === 'string') {
                 imagePreviewUrl = update.value;
                 selectedImageFile = undefined;
             }
+            if (errors[update.field]) {
+                delete errors[update.field];
+                clearedAnyError = true;
+            }
             addHighlight(update.field);
+        }
+        if (clearedAnyError) {
+            errors = { ...errors };
         }
         fetchSuccess = $t.form.fetchSuccess;
     }
@@ -366,7 +410,7 @@
 
 <BarcodeScannerModal bind:isOpen={showBarcodeScanner} on:scan={handleBarcodeScanned} />
 <CameraCaptureModal bind:isOpen={showCameraCapture} on:capture={handleCameraCapture} />
-<AutofillCollisionModal bind:isOpen={showCollisionModal} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
+<AutofillCollisionModal bind:isOpen={showCollisionModal} mode={collisionModalMode} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
 
 {#if showCoverLightbox && activePreviewUrl}
     <div class="cover-lightbox-backdrop" role="presentation" on:click|self={() => (showCoverLightbox = false)}>

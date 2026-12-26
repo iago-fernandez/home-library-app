@@ -722,3 +722,48 @@ export function normalizeMetadataForForm(
 
     return proposed;
 }
+
+export type AutofillFieldGroup = 'core' | 'edition' | 'physical' | 'description' | 'subjects';
+
+export const AUTOFILL_FIELD_GROUP_MAP: Record<string, AutofillFieldGroup> = {
+    title: 'core',
+    subtitle: 'core',
+    original_title: 'core',
+    authors: 'core',
+    translators: 'core',
+    cover_url: 'core',
+    isbn_13: 'core',
+    isbn_10: 'core',
+    open_library_id: 'core',
+    oclc_number: 'core',
+    publisher: 'edition',
+    publish_date: 'edition',
+    series_name: 'edition',
+    language: 'edition',
+    original_language: 'edition',
+    book_format: 'physical',
+    page_count: 'physical',
+    weight: 'physical',
+    dimension_length: 'physical',
+    dimension_width: 'physical',
+    dimension_depth: 'physical',
+    description: 'description',
+    subjects: 'subjects'
+};
+
+export function filterProposedMetadataByGroups(
+    proposed: Record<string, unknown>,
+    enabledGroups: readonly AutofillFieldGroup[]
+): Record<string, unknown> {
+    const allowed = new Set<AutofillFieldGroup>(enabledGroups);
+    const filtered: Record<string, unknown> = {};
+
+    for (const [field, value] of Object.entries(proposed)) {
+        const group = AUTOFILL_FIELD_GROUP_MAP[field];
+        if (!group || allowed.has(group)) {
+            filtered[field] = value;
+        }
+    }
+
+    return filtered;
+}

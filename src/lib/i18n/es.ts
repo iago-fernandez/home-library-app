@@ -269,6 +269,8 @@ export const es: TranslationDictionary = {
         fetchErrorNetwork: 'No se pudo conectar al servicio de metadatos.',
         autofillConflictsTitle: 'Conflictos de Autocompletado',
         autofillConflictsDesc: 'Hemos encontrado datos para este libro, pero algunos campos ya tienen valores. Selecciona qué campos deseas actualizar con los datos obtenidos.',
+        autofillReviewTitle: 'Revisar datos obtenidos',
+        autofillReviewDesc: 'Selecciona qué campos obtenidos deseas aplicar a este libro. Los campos vacíos vienen marcados por defecto y los existentes aparecen desmarcados para evitar sobrescrituras.',
         colField: 'Campo',
         colCurrent: 'Valor Actual',
         colFetched: 'Valor Obtenido',
@@ -356,6 +358,10 @@ export const es: TranslationDictionary = {
         autocompleteSuggestions: 'Sugerencias al escribir',
         metadataSources: 'Fuentes de metadatos',
         metadataSourcesDesc: 'Elige qué APIs externas se consultan al autocompletar libros. Debe quedar al menos una fuente activa.',
+        autofillSettings: 'Autocompletado',
+        autofillGroupsDesc: 'Elige qué grupos de campos se rellenan automáticamente al buscar por ISBN. Debe quedar al menos un grupo activo.',
+        autofillReviewAlways: 'Revisar siempre los campos antes de aplicar',
+        autofillReviewAlwaysHint: 'Muestra un resumen con los datos obtenidos antes de volcarlos en el formulario.',
         disabled: 'Desactivado',
         keyboardShortcuts: 'Atajos de teclado',
         shortcutsTab: 'Atajos',
@@ -368,6 +374,13 @@ export const es: TranslationDictionary = {
             open_library: 'OpenLibrary',
             openbd: 'OpenBD (Manga)',
             crossref: 'Crossref (Académico / ISSN)'
+        },
+        autofillGroupLabels: {
+            core: 'Datos principales y portada',
+            edition: 'Edición e idioma',
+            physical: 'Formato y dimensiones',
+            description: 'Sinopsis',
+            subjects: 'Temas'
         }
     },
     batchEdit: {

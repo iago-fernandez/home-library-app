@@ -15,6 +15,8 @@ export interface UserPreferences {
     sort_order?: 'asc' | 'desc' | null;
     autocomplete_limit?: number;
     metadata_providers?: string[];
+    autofill_groups?: string[];
+    autofill_review_always?: boolean;
     shortcuts?: Record<string, string>;
     form_sections?: Record<string, boolean>;
     devices?: {

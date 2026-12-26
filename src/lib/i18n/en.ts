@@ -269,6 +269,8 @@ export const en: TranslationDictionary = {
         fetchErrorNetwork: 'Failed to connect to the metadata service.',
         autofillConflictsTitle: 'Autofill Data Conflicts',
         autofillConflictsDesc: 'We found data for this book, but some fields already have values. Select which fields you want to update with the fetched data.',
+        autofillReviewTitle: 'Review Fetched Metadata',
+        autofillReviewDesc: 'Select which fetched fields to apply to this book. Empty fields are selected by default, while existing values stay unchecked to avoid accidental overwrites.',
         colField: 'Field',
         colCurrent: 'Current Value',
         colFetched: 'Fetched Value',
@@ -356,6 +358,10 @@ export const en: TranslationDictionary = {
         autocompleteSuggestions: 'Autocomplete Suggestions',
         metadataSources: 'Metadata Sources',
         metadataSourcesDesc: 'Choose which external APIs are queried when auto-filling book details. At least one source must stay enabled.',
+        autofillSettings: 'Autofill',
+        autofillGroupsDesc: 'Choose which field groups are populated automatically when looking up an ISBN. At least one group must stay enabled.',
+        autofillReviewAlways: 'Always review fields before applying',
+        autofillReviewAlwaysHint: 'Show a summary of fetched values before applying them to the form.',
         disabled: 'Disabled',
         keyboardShortcuts: 'Keyboard Shortcuts',
         shortcutsTab: 'Shortcuts',
@@ -368,6 +374,13 @@ export const en: TranslationDictionary = {
             open_library: 'OpenLibrary',
             openbd: 'OpenBD (Manga)',
             crossref: 'Crossref (Academic / ISSN)'
+        },
+        autofillGroupLabels: {
+            core: 'Core details and cover',
+            edition: 'Edition and language',
+            physical: 'Format and dimensions',
+            description: 'Description',
+            subjects: 'Subjects'
         }
     },
     batchEdit: {

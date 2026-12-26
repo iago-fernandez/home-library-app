@@ -12,11 +12,14 @@ import {
     activeViewStore,
     appThemes,
     autocompleteLimit,
+    autofillGroups,
+    autofillReviewAlways,
     availableColumns,
     columnSizes,
     defaultShortcuts,
     formSectionStates,
     metadataProviders,
+    sanitizeAutofillGroups,
     sanitizeColumns,
     sanitizeMetadataProviders,
     sanitizeMosaicAttributes,
@@ -71,6 +74,8 @@ export function buildLocalPreferencesSnapshot(bucket: DeviceBucket = getDeviceBu
         sort_order: get(savedSortOrder),
         autocomplete_limit: get(autocompleteLimit),
         metadata_providers: get(metadataProviders),
+        autofill_groups: get(autofillGroups),
+        autofill_review_always: get(autofillReviewAlways),
         shortcuts: get(activeShortcuts),
         form_sections: get(formSectionStates),
         devices: {
@@ -123,6 +128,14 @@ export function applyRemotePreferences(
 
         if (Array.isArray(prefs.metadata_providers)) {
             metadataProviders.set(sanitizeMetadataProviders(prefs.metadata_providers));
+        }
+
+        if (Array.isArray(prefs.autofill_groups)) {
+            autofillGroups.set(sanitizeAutofillGroups(prefs.autofill_groups));
+        }
+
+        if (typeof prefs.autofill_review_always === 'boolean') {
+            autofillReviewAlways.set(prefs.autofill_review_always);
         }
 
         if (isPlainObject(prefs.shortcuts)) {
@@ -293,6 +306,8 @@ export function initPreferencesSync(): void {
     watchStore(savedSortOrder, (value) => ({ sort_order: value }));
     watchStore(autocompleteLimit, (value) => ({ autocomplete_limit: value }));
     watchStore(metadataProviders, (value) => ({ metadata_providers: value }));
+    watchStore(autofillGroups, (value) => ({ autofill_groups: value }));
+    watchStore(autofillReviewAlways, (value) => ({ autofill_review_always: value }));
     watchStore(activeShortcuts, (value) => ({ shortcuts: value }));
     watchStore(formSectionStates, (value) => ({ form_sections: value }));
 
