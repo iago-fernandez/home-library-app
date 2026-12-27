@@ -25,8 +25,8 @@
         { id: 'translators', type: 'array' },
         { id: 'illustrators', type: 'array' },
         { id: 'publisher', type: 'text' },
-        { id: 'publish_date', type: 'date' },
-        { id: 'original_publish_date', type: 'date' },
+        { id: 'publish_date', type: 'year' },
+        { id: 'original_publish_date', type: 'year' },
         { id: 'edition', type: 'text' },
         { id: 'edition_number', type: 'number' },
         { id: 'printing_number', type: 'number' },
@@ -95,6 +95,18 @@
         isMixed = updatedMixedState;
     }
 
+    function normalizeYearValue(val: unknown): string {
+        if (typeof val === 'string') {
+            const trimmed = val.trim();
+            if (/^\d{4}/.test(trimmed)) return trimmed.slice(0, 4);
+            return trimmed;
+        }
+        if (typeof val === 'number' && !Number.isNaN(val)) {
+            return String(val);
+        }
+        return '';
+    }
+
     function initializeData(selectedBooks: any[]) {
         const newFormData: Record<string, any> = {};
         const newIsMixed: Record<string, boolean> = {};
@@ -112,6 +124,13 @@
                         allSame = false;
                         break;
                     }
+                } else if (f.type === 'year') {
+                    const y1 = normalizeYearValue(firstBook[f.id as keyof typeof firstBook]);
+                    const y2 = normalizeYearValue(currentBook[f.id as keyof typeof currentBook]);
+                    if (y1 !== y2) {
+                        allSame = false;
+                        break;
+                    }
                 } else {
                     if (firstBook[f.id as keyof typeof firstBook] !== currentBook[f.id as keyof typeof currentBook]) {
                         allSame = false;
@@ -125,6 +144,8 @@
             if (allSame) {
                 if (f.type === 'array') {
                     newFormData[f.id] = [...((firstBook[f.id as keyof typeof firstBook] as string[]) || [])];
+                } else if (f.type === 'year') {
+                    newFormData[f.id] = normalizeYearValue(firstBook[f.id as keyof typeof firstBook]);
                 } else {
                     newFormData[f.id] = firstBook[f.id as keyof typeof firstBook];
                     if (newFormData[f.id] === null || newFormData[f.id] === undefined) {
@@ -145,15 +166,47 @@
     function validateForm(): boolean {
         errors = {};
 
-        if (isModified['location_position'] && formData.location_position !== undefined && formData.location_position < 0) {
-            errors.location_position = $t.form.validationPositiveNumber;
-        }
+        const positiveFields = [
+            'edition_number',
+            'printing_number',
+            'volume_in_collection',
+            'volume_in_series',
+            'page_count',
+            'dimension_length',
+            'dimension_width',
+            'dimension_depth',
+            'weight',
+            'purchase_price',
+            'location_position'
+        ];
+        positiveFields.forEach(field => {
+            if (isModified[field]) {
+                const val = formData[field];
+                if (val !== undefined && val !== null && val !== '' && Number(val) < 0) {
+                    errors[field] = $t.form.validationPositiveNumber;
+                }
+            }
+        });
 
-        if (isModified['rating'] && formData.rating !== undefined && (formData.rating < 0 || formData.rating > 10)) {
+        if (isModified['rating'] && formData.rating !== undefined && formData.rating !== null && formData.rating !== '' && (Number(formData.rating) < 0 || Number(formData.rating) > 10)) {
             errors.rating = $t.form.validationRating;
         }
 
-        const dateFields = ['date_started', 'date_finished', 'loan_date'];
+        const currentYear = new Date().getFullYear();
+        const yearFields = ['publish_date', 'original_publish_date'];
+        yearFields.forEach(field => {
+            if (isModified[field]) {
+                const rawVal = formData[field];
+                if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
+                    const yearNum = Number(String(rawVal).slice(0, 4));
+                    if (!Number.isNaN(yearNum) && yearNum > currentYear) {
+                        errors[field] = $t.form.validationPastDate;
+                    }
+                }
+            }
+        });
+
+        const dateFields = ['purchase_date', 'date_started', 'date_finished', 'loan_date'];
         const today = new Date().toISOString().split('T')[0];
         dateFields.forEach(field => {
             if (isModified[field]) {
@@ -167,9 +220,24 @@
         const errorFields = Object.keys(errors);
         if (errorFields.length > 0) {
             const sectionMapping: Record<string, string> = {
+                publish_date: 'pub_details',
+                original_publish_date: 'pub_details',
+                edition_number: 'pub_details',
+                printing_number: 'pub_details',
+                volume_in_collection: 'pub_details',
+                volume_in_series: 'pub_details',
+                page_count: 'physical_props',
+                dimension_length: 'physical_props',
+                dimension_width: 'physical_props',
+                dimension_depth: 'physical_props',
+                weight: 'physical_props',
+                purchase_date: 'acquisition',
+                purchase_price: 'acquisition',
                 location_position: 'location',
                 rating: 'reading',
-                date_started: 'reading', date_finished: 'reading', loan_date: 'lending'
+                date_started: 'reading',
+                date_finished: 'reading',
+                loan_date: 'lending'
             };
             formSectionStates.update((states: Record<string, boolean>) => {
                 const newStates = { ...states };
@@ -202,10 +270,36 @@
         let hasChanges = false;
 
         fields.forEach(field => {
-            if (isModified[field.id]) {
-                payload[field.id] = formData[field.id];
-                hasChanges = true;
+            if (!isModified[field.id]) return;
+            const rawVal = formData[field.id];
+
+            if (field.type === 'year') {
+                const trimmed = String(rawVal ?? '').trim();
+                if (/^\d{4}$/.test(trimmed)) {
+                    payload[field.id] = `${trimmed}-01-01`;
+                    hasChanges = true;
+                }
+                return;
             }
+            if (field.type === 'date') {
+                if (typeof rawVal === 'string' && rawVal.trim() !== '') {
+                    payload[field.id] = rawVal.trim();
+                    hasChanges = true;
+                }
+                return;
+            }
+            if (field.type === 'number') {
+                if (rawVal === undefined || rawVal === null || rawVal === '') return;
+                const num = Number(rawVal);
+                if (!Number.isNaN(num)) {
+                    payload[field.id] = num;
+                    hasChanges = true;
+                }
+                return;
+            }
+
+            payload[field.id] = rawVal;
+            hasChanges = true;
         });
 
         initialSnapshot = JSON.stringify(formData);
@@ -242,7 +336,11 @@
     }
 </script>
 
-<form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={handleSave} on:input={handleInput} on:change={handleInput}>
+<form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={() => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active?.classList.contains('chip-input')) return;
+    handleSave();
+}} on:input={handleInput} on:change={handleInput}>
     <div class="form-header">
         <h3>{$t.batchEdit.title} ({$selectedIds.length})</h3>
         <div class="header-actions">
@@ -278,13 +376,15 @@
                 <AutoExpandTextarea id="publisher" bind:value={formData.publisher} autocompleteField="publisher" />
             </div>
             <div class="input-grid">
-                <div class="input-row" class:modified={isModified['publish_date']}>
+                <div class="input-row" class:modified={isModified['publish_date']} class:error={!!errors['publish_date']}>
                     <label for="publish_date">{$t.form.pubDate}</label>
-                    <input type="date" id="publish_date" bind:value={formData.publish_date} />
+                    <input type="number" id="publish_date" bind:value={formData.publish_date} min="1000" max="2100" />
+                    {#if errors['publish_date']}<span class="error-text">{errors['publish_date']}</span>{/if}
                 </div>
-                <div class="input-row" class:modified={isModified['original_publish_date']}>
+                <div class="input-row" class:modified={isModified['original_publish_date']} class:error={!!errors['original_publish_date']}>
                     <label for="original_publish_date">{$t.form.origPubDate}</label>
-                    <input type="date" id="original_publish_date" bind:value={formData.original_publish_date} />
+                    <input type="number" id="original_publish_date" bind:value={formData.original_publish_date} min="1000" max="2100" />
+                    {#if errors['original_publish_date']}<span class="error-text">{errors['original_publish_date']}</span>{/if}
                 </div>
             </div>
             <div class="input-row" class:modified={isModified['edition']}>
@@ -292,13 +392,15 @@
                 <input type="text" id="edition" bind:value={formData.edition} />
             </div>
             <div class="input-grid">
-                <div class="input-row" class:modified={isModified['edition_number']}>
+                <div class="input-row" class:modified={isModified['edition_number']} class:error={!!errors['edition_number']}>
                     <label for="edition_number">{$t.form.editionNumber}</label>
                     <input type="number" id="edition_number" bind:value={formData.edition_number} min="1" />
+                    {#if errors['edition_number']}<span class="error-text">{errors['edition_number']}</span>{/if}
                 </div>
-                <div class="input-row" class:modified={isModified['printing_number']}>
+                <div class="input-row" class:modified={isModified['printing_number']} class:error={!!errors['printing_number']}>
                     <label for="printing_number">{$t.form.printingNumber}</label>
                     <input type="number" id="printing_number" bind:value={formData.printing_number} min="1" step="1" />
+                    {#if errors['printing_number']}<span class="error-text">{errors['printing_number']}</span>{/if}
                 </div>
             </div>
             <div class="input-row" class:modified={isModified['original_edition']}>
@@ -313,44 +415,51 @@
                 <label for="collection_name">{$t.form.collectionName}</label>
                 <AutoExpandTextarea id="collection_name" bind:value={formData.collection_name} autocompleteField="collection_name" />
             </div>
-            <div class="input-row" class:modified={isModified['volume_in_collection']}>
+            <div class="input-row" class:modified={isModified['volume_in_collection']} class:error={!!errors['volume_in_collection']}>
                 <label for="volume_in_collection">{$t.form.volInCollection}</label>
-                <input type="number" id="volume_in_collection" bind:value={formData.volume_in_collection} />
+                <input type="number" id="volume_in_collection" bind:value={formData.volume_in_collection} min="0" />
+                {#if errors['volume_in_collection']}<span class="error-text">{errors['volume_in_collection']}</span>{/if}
             </div>
             <div class="input-row" class:modified={isModified['series_name']}>
                 <label for="series_name">{$t.form.seriesName}</label>
                 <AutoExpandTextarea id="series_name" bind:value={formData.series_name} autocompleteField="series_name" />
             </div>
-            <div class="input-row" class:modified={isModified['volume_in_series']}>
+            <div class="input-row" class:modified={isModified['volume_in_series']} class:error={!!errors['volume_in_series']}>
                 <label for="volume_in_series">{$t.form.volInSeries}</label>
-                <input type="number" id="volume_in_series" bind:value={formData.volume_in_series} />
+                <input type="number" id="volume_in_series" bind:value={formData.volume_in_series} min="0" />
+                {#if errors['volume_in_series']}<span class="error-text">{errors['volume_in_series']}</span>{/if}
             </div>
         </CollapsibleFieldset>
 
         <CollapsibleFieldset id="physical_props" sectionTitle={$t.form.physicalProps}>
             <div class="input-row" class:modified={isModified['book_format']}>
                 <label for="book_format">{$t.form.bookFormat}</label>
-                <input type="text" id="book_format" bind:value={formData.book_format} />
+                <AutoExpandTextarea id="book_format" bind:value={formData.book_format} autocompleteField="book_format" />
             </div>
-            <div class="input-row" class:modified={isModified['page_count']}>
+            <div class="input-row" class:modified={isModified['page_count']} class:error={!!errors['page_count']}>
                 <label for="page_count">{$t.form.pageCount}</label>
-                <input type="number" id="page_count" bind:value={formData.page_count} />
+                <input type="number" id="page_count" bind:value={formData.page_count} min="0" />
+                {#if errors['page_count']}<span class="error-text">{errors['page_count']}</span>{/if}
             </div>
-            <div class="input-row" class:modified={isModified['dimension_length']}>
+            <div class="input-row" class:modified={isModified['dimension_length']} class:error={!!errors['dimension_length']}>
                 <label for="dimension_length">{$t.form.length}</label>
-                <input type="number" id="dimension_length" bind:value={formData.dimension_length} step="0.1" />
+                <input type="number" id="dimension_length" bind:value={formData.dimension_length} step="0.1" min="0" />
+                {#if errors['dimension_length']}<span class="error-text">{errors['dimension_length']}</span>{/if}
             </div>
-            <div class="input-row" class:modified={isModified['dimension_width']}>
+            <div class="input-row" class:modified={isModified['dimension_width']} class:error={!!errors['dimension_width']}>
                 <label for="dimension_width">{$t.form.width}</label>
-                <input type="number" id="dimension_width" bind:value={formData.dimension_width} step="0.1" />
+                <input type="number" id="dimension_width" bind:value={formData.dimension_width} step="0.1" min="0" />
+                {#if errors['dimension_width']}<span class="error-text">{errors['dimension_width']}</span>{/if}
             </div>
-            <div class="input-row" class:modified={isModified['dimension_depth']}>
+            <div class="input-row" class:modified={isModified['dimension_depth']} class:error={!!errors['dimension_depth']}>
                 <label for="dimension_depth">{$t.form.depth}</label>
-                <input type="number" id="dimension_depth" bind:value={formData.dimension_depth} step="0.1" />
+                <input type="number" id="dimension_depth" bind:value={formData.dimension_depth} step="0.1" min="0" />
+                {#if errors['dimension_depth']}<span class="error-text">{errors['dimension_depth']}</span>{/if}
             </div>
-            <div class="input-row" class:modified={isModified['weight']}>
+            <div class="input-row" class:modified={isModified['weight']} class:error={!!errors['weight']}>
                 <label for="weight">{$t.form.weight}</label>
                 <input type="number" id="weight" bind:value={formData.weight} min="0" step="0.1" />
+                {#if errors['weight']}<span class="error-text">{errors['weight']}</span>{/if}
             </div>
             <div class="input-row" class:modified={isModified['language']}>
                 <label for="language">{$t.form.language}</label>
@@ -387,13 +496,15 @@
 
         <CollapsibleFieldset id="acquisition" sectionTitle={$t.form.acquisition}>
             <div class="input-grid">
-                <div class="input-row" class:modified={isModified['purchase_date']}>
+                <div class="input-row" class:modified={isModified['purchase_date']} class:error={!!errors['purchase_date']}>
                     <label for="purchase_date">{$t.form.purchaseDate}</label>
                     <input type="date" id="purchase_date" bind:value={formData.purchase_date} />
+                    {#if errors['purchase_date']}<span class="error-text">{errors['purchase_date']}</span>{/if}
                 </div>
-                <div class="input-row" class:modified={isModified['purchase_price']}>
+                <div class="input-row" class:modified={isModified['purchase_price']} class:error={!!errors['purchase_price']}>
                     <label for="purchase_price">{$t.form.purchasePrice}</label>
-                    <input type="number" step="0.01" id="purchase_price" bind:value={formData.purchase_price} />
+                    <input type="number" step="0.01" min="0" id="purchase_price" bind:value={formData.purchase_price} />
+                    {#if errors['purchase_price']}<span class="error-text">{errors['purchase_price']}</span>{/if}
                 </div>
             </div>
             <div class="input-row" class:modified={isModified['store_or_vendor']}>
@@ -402,30 +513,30 @@
             </div>
             <div class="input-row" class:modified={isModified['acquisition_type']}>
                 <label for="acquisition_type">{$t.form.acquisitionType}</label>
-                <input type="text" id="acquisition_type" bind:value={formData.acquisition_type} />
+                <AutoExpandTextarea id="acquisition_type" bind:value={formData.acquisition_type} autocompleteField="acquisition_type" />
             </div>
         </CollapsibleFieldset>
 
         <CollapsibleFieldset id="location" sectionTitle={$t.form.physicalLoc}>
             <div class="input-row" class:modified={isModified['location_property']}>
                 <label for="location_property">{$t.form.locationProperty}</label>
-                <input type="text" id="location_property" bind:value={formData.location_property} />
+                <AutoExpandTextarea id="location_property" bind:value={formData.location_property} autocompleteField="location_property" />
             </div>
             <div class="input-row" class:modified={isModified['location_room']}>
                 <label for="room">{$t.form.room}</label>
-                <input type="text" id="room" bind:value={formData.location_room} />
+                <AutoExpandTextarea id="room" bind:value={formData.location_room} autocompleteField="location_room" />
             </div>
             <div class="input-row" class:modified={isModified['location_bookcase']}>
                 <label for="bookcase">{$t.form.bookcase}</label>
-                <input type="text" id="bookcase" bind:value={formData.location_bookcase} />
+                <AutoExpandTextarea id="bookcase" bind:value={formData.location_bookcase} autocompleteField="location_bookcase" />
             </div>
             <div class="input-row" class:modified={isModified['location_shelf']}>
                 <label for="location_shelf">{$t.form.shelf}</label>
-                <input type="text" id="location_shelf" bind:value={formData.location_shelf} />
+                <AutoExpandTextarea id="location_shelf" bind:value={formData.location_shelf} autocompleteField="location_shelf" />
             </div>
             <div class="input-row" class:modified={isModified['location_position']} class:error={errors['location_position']}>
                 <label for="location_position">{$t.form.position}</label>
-                <input type="number" id="location_position" bind:value={formData.location_position} />
+                <input type="number" id="location_position" bind:value={formData.location_position} min="0" />
                 {#if errors['location_position']}<span class="error-text">{errors['location_position']}</span>{/if}
             </div>
         </CollapsibleFieldset>
@@ -433,11 +544,11 @@
         <CollapsibleFieldset id="condition" sectionTitle={$t.form.conditionNotes}>
             <div class="input-row" class:modified={isModified['condition_state']}>
                 <label for="condition_state">{$t.form.conditionState}</label>
-                <input type="text" id="condition_state" bind:value={formData.condition_state} />
+                <AutoExpandTextarea id="condition_state" bind:value={formData.condition_state} autocompleteField="condition_state" />
             </div>
             <div class="input-row" class:modified={isModified['public_notes']}>
                 <label for="public_notes">{$t.form.publicNotes}</label>
-                <input type="text" id="public_notes" bind:value={formData.public_notes} />
+                <AutoExpandTextarea id="public_notes" bind:value={formData.public_notes} />
             </div>
             <div class="input-row" class:modified={isModified['personal_notes']}>
                 <label for="personal_notes">{$t.form.personalNotes}</label>
@@ -494,7 +605,7 @@
             </div>
             <div class="input-row" class:modified={isModified['loaned_to']}>
                 <label for="loaned_to">{$t.form.loanedTo}</label>
-                <input type="text" id="loaned_to" bind:value={formData.loaned_to} />
+                <AutoExpandTextarea id="loaned_to" bind:value={formData.loaned_to} />
             </div>
             <div class="input-grid">
                 <div class="input-row" class:modified={isModified['loan_date']} class:error={errors['loan_date']}>
