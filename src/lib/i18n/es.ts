@@ -300,7 +300,11 @@ export const es: TranslationDictionary = {
         validationPositiveNumber: 'Debe ser un número positivo',
         validationPastDate: 'La fecha no puede ser futura',
         validationIsbn: 'El formato del ISBN no es válido',
-        validationRating: 'La puntuación debe estar entre 0 y 10'
+        validationRating: 'La puntuación debe estar entre 0 y 10',
+        saving: 'Guardando...',
+        unsavedChangesTitle: 'Cambios sin guardar',
+        unsavedChangesMessage: 'Tienes cambios sin guardar en este formulario. ¿Qué deseas hacer?',
+        discardChanges: 'Descartar'
     },
     exportManager: {
         title: 'Exportar datos',

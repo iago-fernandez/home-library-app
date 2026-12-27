@@ -18,13 +18,15 @@
         filterProposedMetadataByGroups,
         normalizeMetadataForForm,
         type AutofillFieldGroup
-    } from '../utils/metadataNormalizer';
+    } from '#lib/utils/metadataNormalizer';
     import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle, X } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
     export let onSubmit: (payload: CreateBookPayload, imageFile?: File, scanNext?: boolean) => void;
     export let autoOpenScanner: boolean = false;
+    export let isDirty: boolean = false;
+    export let isSaving: boolean = false;
 
     let isLookingUp = false;
     let fetchId = '';
@@ -57,43 +59,62 @@
         removeHighlight('cover_url');
     }
 
+    function buildDirtySnapshot(data: Partial<CreateBookPayload>): string {
+        const normalized: Record<string, unknown> = {};
+        for (const key of Object.keys(data).sort()) {
+            const val = data[key as keyof CreateBookPayload];
+            if (Array.isArray(val)) {
+                normalized[key] = val.map((item) => String(item));
+            } else if (typeof val === 'boolean') {
+                normalized[key] = val;
+            } else if (val === null || val === undefined || val === '') {
+                normalized[key] = '';
+            } else {
+                normalized[key] = String(val);
+            }
+        }
+        return JSON.stringify(normalized);
+    }
+
     let formData: Partial<CreateBookPayload> = getInitialFormData(initialData);
+    let initialSnapshot: string = buildDirtySnapshot(formData);
     let selectedImageFile: File | undefined = undefined;
     let imagePreviewUrl: string = formData.cover_url || '';
     let fileInputRef: HTMLInputElement;
 
     $: activePreviewUrl = hoveredCoverUrl || imagePreviewUrl;
+    $: isDirty = Boolean(selectedImageFile) || buildDirtySnapshot(formData) !== initialSnapshot;
 
     let errors: Record<string, string> = {};
 
     function validateForm(): boolean {
         errors = {};
         if (!formData.title?.trim()) {
-            errors.title = $t.form?.validationRequiredTitle || 'Title is required';
+            errors.title = $t.form.validationRequiredTitle;
         }
         if (!formData.authors || formData.authors.length === 0) {
-            errors.authors = $t.form?.validationRequiredAuthor || 'At least one author is required';
+            errors.authors = $t.form.validationRequiredAuthor;
         }
         // Basic type checks
         // Positive Number checks
         const positiveFields = ['page_count', 'volume_in_collection', 'volume_in_series', 'location_position', 'edition_number'];
         positiveFields.forEach(field => {
             if (formData[field as keyof CreateBookPayload] !== undefined && (formData[field as keyof CreateBookPayload] as number) < 0) {
-                errors[field] = $t.form?.validationPositiveNumber || 'Must be a positive number';
+                errors[field] = $t.form.validationPositiveNumber;
             }
         });
 
         // Rating check
         if (formData.rating !== undefined && (formData.rating < 0 || formData.rating > 10)) {
-            errors.rating = $t.form?.validationRating || 'Rating must be between 0 and 10';
+            errors.rating = $t.form.validationRating;
         }
 
         // ISBN check
         if (formData.isbn_13 && formData.isbn_13.replace(/-/g, '').length !== 13) {
-            errors.isbn_13 = $t.form?.validationIsbn || 'Invalid ISBN format';
+            errors.isbn_13 = $t.form.validationIsbn;
         }
         if (formData.isbn_10 && formData.isbn_10.replace(/-/g, '').length !== 10) {
-            errors.isbn_10 = $t.form?.validationIsbn || 'Invalid ISBN format';
+            errors.isbn_10 = $t.form.validationIsbn;
         }
 
         // Past date checks
@@ -102,7 +123,7 @@
         dateFields.forEach(field => {
             const dateVal = formData[field as keyof CreateBookPayload];
             if (dateVal && typeof dateVal === 'string' && dateVal > today) {
-                errors[field] = $t.form?.validationPastDate || 'Date cannot be in the future';
+                errors[field] = $t.form.validationPastDate;
             }
         });
         return Object.keys(errors).length === 0;
@@ -355,16 +376,24 @@
         fileInputRef.click();
     }
 
-    function handleSubmit(scanNext: boolean = false) {
+    export function submitForm(scanNext: boolean = false): boolean {
         if (validateForm()) {
-            onSubmit(formData as CreateBookPayload, selectedImageFile, scanNext);
-        } else {
-            // Scroll to top to see errors if any
-            const firstError = document.querySelector('.input-row.error');
-            if (firstError) {
-                firstError.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            const imageFile = selectedImageFile;
+            selectedImageFile = undefined;
+            initialSnapshot = buildDirtySnapshot(formData);
+            isDirty = false;
+            onSubmit(formData as CreateBookPayload, imageFile, scanNext);
+            return true;
         }
+        const firstError = document.querySelector('.input-row.error');
+        if (firstError) {
+            firstError.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return false;
+    }
+
+    function handleSubmit(scanNext: boolean = false) {
+        submitForm(scanNext);
     }
 
     function handleInput(event: Event) {
@@ -373,10 +402,6 @@
         if (id && errors[id]) {
             delete errors[id];
             errors = { ...errors };
-        } else {
-            // Support for components like ChipInput or DropdownSelect that might not emit standard input events with ids,
-            // or we might need to handle them differently, but for standard inputs this bubbles up perfectly.
-            // For ChipInput, authors is handled by its own bind. We can just clear it if we detect changes.
         }
     }
 
@@ -437,11 +462,11 @@
         <div class="header-actions">
             <button type="button" class="btn-cancel" on:click={onCancel}>{$t.common.cancel}</button>
             {#if !initialData}
-                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)}>
-                    <Camera size={14} /> {$t.form.saveAndScanNext}
+                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)} disabled={isSaving}>
+                    <Camera size={14} /> {isSaving ? $t.form.saving : $t.form.saveAndScanNext}
                 </button>
             {/if}
-            <button type="submit" class="btn-submit">{$t.common.save}</button>
+            <button type="submit" class="btn-submit" disabled={isSaving}>{isSaving ? $t.form.saving : $t.common.save}</button>
         </div>
     </div>
 
@@ -449,7 +474,7 @@
         <div class="autofill-banner">
             <div class="autofill-header">
                 <Search size={18} />
-                <h4>{$t.form.autofillBannerTitle || 'Smart Fetch'}</h4>
+                <h4>{$t.form.autofillBannerTitle}</h4>
             </div>
             <p class="autofill-desc">{$t.form.autofillBannerDesc}</p>
             <div class="smart-fetch-container">

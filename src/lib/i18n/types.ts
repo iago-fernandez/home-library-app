@@ -241,6 +241,10 @@ export interface TranslationDictionary {
         validationPastDate: string;
         validationIsbn: string;
         validationRating: string;
+        saving: string;
+        unsavedChangesTitle: string;
+        unsavedChangesMessage: string;
+        discardChanges: string;
     };
     exportManager: {
         title: string;

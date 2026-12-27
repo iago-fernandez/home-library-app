@@ -4,27 +4,40 @@
     import { t } from '#lib/i18n';
 
     function handleConfirm() {
-        dialogStore.close(true);
+        dialogStore.closeChoice('confirm');
+    }
+
+    function handleDiscard() {
+        dialogStore.closeChoice('discard');
     }
 
     function handleCancel() {
-        dialogStore.close(false);
+        dialogStore.closeChoice('cancel');
     }
 
     function handleKeydown(e: KeyboardEvent) {
         if (!$dialogStore.isOpen) return;
         if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
             handleCancel();
         } else if (e.key === 'Enter') {
-            handleConfirm();
+            e.preventDefault();
+            e.stopPropagation();
+            const active = document.activeElement;
+            if (active instanceof HTMLButtonElement && active.closest('.modal-container')) {
+                active.click();
+            } else {
+                handleConfirm();
+            }
         }
     }
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown|capture={handleKeydown} />
 
 {#if $dialogStore.isOpen}
-    <div class="modal-backdrop" role="presentation" on:click={handleCancel} on:keydown={handleKeydown}>
+    <div class="modal-backdrop" role="presentation" on:click={handleCancel}>
         <div class="modal-container" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
             <div class="modal-header" class:danger={$dialogStore.isDanger}>
                 <div class="icon-wrapper">
@@ -42,11 +55,16 @@
             </div>
             
             <div class="modal-footer">
-                <button class="btn-cancel" on:click={handleCancel}>
-                    {$dialogStore.cancelText || $t.common.cancel || 'Cancel'}
+                <button type="button" class="btn-cancel" on:click={handleCancel}>
+                    {$dialogStore.cancelText || $t.common.cancel}
                 </button>
-                <button class="btn-confirm" class:danger={$dialogStore.isDanger} on:click={handleConfirm}>
-                    {$dialogStore.confirmText || $t.common.confirm || 'Confirm'}
+                {#if $dialogStore.discardText}
+                    <button type="button" class="btn-discard" on:click={handleDiscard}>
+                        {$dialogStore.discardText}
+                    </button>
+                {/if}
+                <button type="button" class="btn-confirm" class:danger={$dialogStore.isDanger} on:click={handleConfirm}>
+                    {$dialogStore.confirmText || $t.common.confirm}
                 </button>
             </div>
         </div>
@@ -153,13 +171,23 @@
         background-color: var(--border-color, #e2e8f0);
     }
 
+    .btn-discard {
+        background-color: transparent;
+        color: #dc2626;
+        border: 1px solid #fca5a5;
+    }
+
+    .btn-discard:hover {
+        background-color: #fef2f2;
+    }
+
     .btn-confirm {
         background-color: var(--primary-color, #0ea5e9);
         color: white;
     }
 
     .btn-confirm:hover {
-        background-color: var(--hover-color, #0284c7);
+        background-color: var(--primary-hover, #0284c7);
     }
 
     .btn-confirm.danger {

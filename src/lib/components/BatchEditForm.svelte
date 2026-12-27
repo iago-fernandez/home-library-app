@@ -9,6 +9,8 @@
     import { formSectionStates } from '#lib/stores/preferences';
 
     export let onCancel: () => void;
+    export let onSaved: (() => void) | undefined = undefined;
+    export let isDirty: boolean = false;
 
     let formData: Record<string, any> = {};
     let isMixed: Record<string, boolean> = {};
@@ -144,11 +146,11 @@
         errors = {};
 
         if (isModified['location_position'] && formData.location_position !== undefined && formData.location_position < 0) {
-            errors.location_position = $t.form?.validationPositiveNumber || 'Must be a positive number';
+            errors.location_position = $t.form.validationPositiveNumber;
         }
 
         if (isModified['rating'] && formData.rating !== undefined && (formData.rating < 0 || formData.rating > 10)) {
-            errors.rating = $t.form?.validationRating || 'Rating must be between 0 and 10';
+            errors.rating = $t.form.validationRating;
         }
 
         const dateFields = ['date_started', 'date_finished', 'loan_date'];
@@ -157,7 +159,7 @@
             if (isModified[field]) {
                 const dateVal = formData[field];
                 if (dateVal && typeof dateVal === 'string' && dateVal > today) {
-                    errors[field] = $t.form?.validationPastDate || 'Date cannot be in the future';
+                    errors[field] = $t.form.validationPastDate;
                 }
             }
         });
@@ -182,11 +184,18 @@
         return errorFields.length === 0;
     }
 
-    function handleSave() {
+    $: if (initialSnapshot !== '{}') {
+        void formData;
+        evaluateModifications();
+    }
+
+    $: isDirty = Object.values(isModified).some(Boolean);
+
+    export function submitForm(closeAfter: boolean = true): boolean {
         evaluateModifications();
 
         if (!validateForm()) {
-            return; // Don't proceed if validation fails
+            return false;
         }
 
         const payload: Record<string, any> = {};
@@ -199,9 +208,13 @@
             }
         });
 
+        initialSnapshot = JSON.stringify(formData);
+        isModified = {};
+        isDirty = false;
+
         if (!hasChanges) {
-            onCancel();
-            return;
+            if (closeAfter) (onSaved ?? onCancel)();
+            return true;
         }
 
         const targetIds = [...$selectedIds];
@@ -210,7 +223,12 @@
             console.error(e);
         });
 
-        onCancel();
+        if (closeAfter) (onSaved ?? onCancel)();
+        return true;
+    }
+
+    function handleSave() {
+        submitForm(true);
     }
 
     function handleInput(event: Event) {

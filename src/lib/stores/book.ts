@@ -355,7 +355,7 @@ function createBookStore() {
             filterQuery.set(queryJson);
         },
 
-        addBook: async (payload: CreateBookPayload) => {
+        addBook: async (payload: CreateBookPayload): Promise<Book> => {
             const tempId = crypto.randomUUID();
             const optimisticBook: Book = { ...payload, id: tempId } as Book;
             rawBooks.update(books => [optimisticBook, ...books]);
@@ -363,6 +363,7 @@ function createBookStore() {
             try {
                 const createdBook = await apiClient.createBook(payload);
                 rawBooks.update(books => books.map(book => book.id === tempId ? createdBook : book));
+                return createdBook;
             } catch (error) {
                 console.error(error);
                 rawBooks.update(books => books.filter(book => book.id !== tempId));
