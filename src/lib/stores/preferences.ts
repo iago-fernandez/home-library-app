@@ -1,4 +1,5 @@
 import { writable } from 'svelte/store';
+import type { AutofillFieldGroup } from '../utils/metadataNormalizer';
 
 const PREF_KEY = 'library_datagrid_columns';
 const MOSAIC_PREF_KEY = 'library_mosaic_attributes';
@@ -254,4 +255,30 @@ export const metadataProviders = createStore(
     defaultMetadataProviders,
     defaultMetadataProviders
 );
+
+export const availableAutofillGroups: readonly { id: AutofillFieldGroup }[] = [
+    { id: 'core' },
+    { id: 'edition' },
+    { id: 'physical' },
+    { id: 'description' },
+    { id: 'subjects' }
+];
+
+const defaultAutofillGroups: AutofillFieldGroup[] = availableAutofillGroups.map(g => g.id);
+
+export function sanitizeAutofillGroups(values: unknown): AutofillFieldGroup[] {
+    if (!Array.isArray(values)) return [...defaultAutofillGroups];
+    const filtered = values.filter(
+        (item): item is AutofillFieldGroup =>
+            typeof item === 'string' && defaultAutofillGroups.includes(item as AutofillFieldGroup)
+    );
+    return filtered.length > 0 ? filtered : [...defaultAutofillGroups];
+}
+
+export const autofillGroups = createStore(
+    'library_autofill_groups',
+    defaultAutofillGroups,
+    defaultAutofillGroups
+);
+export const autofillReviewAlways = createGenericStore<boolean>('library_autofill_review_always', false);
 

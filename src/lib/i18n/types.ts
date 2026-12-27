@@ -1,5 +1,4 @@
 export interface TranslationDictionary {
-    genres: Record<string, string>;
     appTitle: string;
     auth: {
         createWorkspace: string;
@@ -216,6 +215,8 @@ export interface TranslationDictionary {
         previewCover: string;
         autofillConflictsTitle: string;
         autofillConflictsDesc: string;
+        autofillReviewTitle: string;
+        autofillReviewDesc: string;
         colField: string;
         colCurrent: string;
         colFetched: string;
@@ -295,6 +296,10 @@ export interface TranslationDictionary {
         autocompleteSuggestions: string;
         metadataSources: string;
         metadataSourcesDesc: string;
+        autofillSettings: string;
+        autofillGroupsDesc: string;
+        autofillReviewAlways: string;
+        autofillReviewAlwaysHint: string;
         disabled: string;
         keyboardShortcuts: string;
         shortcutsTab: string;
@@ -304,6 +309,7 @@ export interface TranslationDictionary {
         invalidPassword: string;
         accountUpdateError: string;
         metadataProviderLabels: Record<string, string>;
+        autofillGroupLabels: Record<string, string>;
     };
     batchEdit: {
         title: string;
