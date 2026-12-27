@@ -1244,11 +1244,18 @@
   bind:isOpen={showLibraryManager}
   on:focusBook={(e) => {
     const { libraryId, bookId } = e.detail;
-    if ($libraryStore.activeLibraryId !== libraryId) {
+    if (activeFilterCount > 0) {
+      clearFilters();
+    }
+    const switchingLibrary = $libraryStore.activeLibraryId !== libraryId;
+    if (switchingLibrary) {
       libraryStore.setActiveLibrary(libraryId);
     }
-    bookStore.selectedId.set(bookId);
-    bookStore.selectedIds.set([bookId]);
+    bookStore.focusBook(bookId);
+    if (!switchingLibrary) {
+      bookStore.selectedId.set(bookId);
+      bookStore.selectedIds.set([bookId]);
+    }
     showLibraryManager = false;
   }}
 />

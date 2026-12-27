@@ -172,6 +172,7 @@ function createBookStore() {
     
     const selectedBookId = writable<string | null>(null);
     const selectedIdsList = writable<string[]>([]);
+    const pendingFocusBookId = writable<string | null>(null);
 
     const initialSortBy = get(savedSortBy);
     const initialSortOrder = get(savedSortOrder);
@@ -243,6 +244,11 @@ function createBookStore() {
             subscribe: selectedIdsList.subscribe,
             set: selectedIdsList.set
         },
+        focusBookId: {
+            subscribe: pendingFocusBookId.subscribe
+        },
+        focusBook: (id: string) => pendingFocusBookId.set(id),
+        clearFocusBook: () => pendingFocusBookId.set(null),
         sortConfig: { subscribe: sortParam.subscribe },
         orderConfig: { subscribe: orderParam.subscribe },
         filterConfig: { subscribe: filterQuery.subscribe },
@@ -339,6 +345,7 @@ function createBookStore() {
             rawBooks.set([]);
             selectedBookId.set(null);
             selectedIdsList.set([]);
+            pendingFocusBookId.set(null);
             isFetching = false;
             isSyncing.set(false);
         },
@@ -365,6 +372,7 @@ function createBookStore() {
             try {
                 const createdBook = await apiClient.createBook(payload);
                 rawBooks.update(books => books.map(book => book.id === tempId ? createdBook : book));
+                void libraryStore.fetchLibraries();
                 return createdBook;
             } catch (error) {
                 console.error(error);
@@ -514,6 +522,7 @@ function createBookStore() {
                 await apiClient.deleteBook(id);
                 selectedBookId.update(current => current === id ? null : current);
                 selectedIdsList.update(current => current.filter(cid => cid !== id));
+                void libraryStore.fetchLibraries();
             } catch (error) {
                 console.error(error);
                 if (removedBook && removedIndex !== -1) {
@@ -538,6 +547,7 @@ function createBookStore() {
                 await apiClient.deleteBooksBatch(ids);
                 selectedBookId.update(current => current && ids.includes(current) ? null : current);
                 selectedIdsList.update(current => current.filter(cid => !ids.includes(cid)));
+                void libraryStore.fetchLibraries();
             } catch (error) {
                 console.error(error);
                 rawBooks.update(books => [...books, ...removedBooks]);

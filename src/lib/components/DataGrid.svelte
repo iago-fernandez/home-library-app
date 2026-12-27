@@ -25,6 +25,7 @@
     const selectedIds = bookStore.selectedIds;
     const localSearchActive = bookStore.localSearchActive;
     const multiSelectMode = bookStore.multiSelectMode;
+    const focusBookId = bookStore.focusBookId;
     const sortConfig = bookStore.sortConfig;
     const orderConfig = bookStore.orderConfig;
     const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
@@ -411,6 +412,17 @@
             $virtualizer.scrollToIndex(index, { align: 'center' });
             bookStore.selectedIds.set([$bookStore[index].id]);
             bookStore.selectedId.set($bookStore[index].id);
+        }
+    }
+
+    $: if ($focusBookId) {
+        const targetId = $focusBookId;
+        const idx = $bookStore.findIndex(b => b.id === targetId);
+        if (idx !== -1) {
+            $virtualizer?.scrollToIndex(idx, { align: 'center' });
+            bookStore.selectedId.set(targetId);
+            bookStore.selectedIds.set([targetId]);
+            bookStore.clearFocusBook();
         }
     }
 

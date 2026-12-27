@@ -15,6 +15,7 @@
     $: books = $bookStore;
     const selectedIds = bookStore.selectedIds;
     const multiSelectMode = bookStore.multiSelectMode;
+    const focusBookId = bookStore.focusBookId;
 
 
     const dispatch = createEventDispatcher();
@@ -319,6 +320,20 @@ $: searchColumns = [
             tick().then(() => {
                 const card = document.getElementById(`mosaic-card-${books[index].id}`);
                 if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+    }
+
+    $: if ($focusBookId) {
+        const targetId = $focusBookId;
+        const idx = books.findIndex(b => b.id === targetId);
+        if (idx !== -1) {
+            $virtualizer?.scrollToIndex(Math.floor(idx / itemsPerRow), { align: 'center' });
+            bookStore.selectedId.set(targetId);
+            bookStore.selectedIds.set([targetId]);
+            bookStore.clearFocusBook();
+            tick().then(() => {
+                document.getElementById(`mosaic-card-${targetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             });
         }
     }
