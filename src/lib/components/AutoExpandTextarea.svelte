@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import AutocompleteDropdown from './AutocompleteDropdown.svelte';
 
     export let value: string = '';
@@ -12,15 +13,26 @@
     let textareaElement: HTMLTextAreaElement;
     let isAutocompleteOpen = false;
     let autocompleteComponent: AutocompleteDropdown;
+    let blurTimer: ReturnType<typeof setTimeout>;
+
+    onDestroy(() => {
+        clearTimeout(blurTimer);
+    });
 
     function handleKeydown(event: KeyboardEvent) {
-        if (isAutocompleteOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Escape')) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (isAutocompleteOpen) {
+                isAutocompleteOpen = false;
+            } else {
+                textareaElement.blur();
+            }
+            return;
+        }
+        if (isAutocompleteOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             if (autocompleteComponent) {
                 autocompleteComponent.handleKeydown(event);
-            }
-            if (event.key === 'Escape') {
-                isAutocompleteOpen = false;
-                event.stopPropagation();
             }
             return;
         }
@@ -37,8 +49,6 @@
             isAutocompleteOpen = true;
         }
     }
-
-    let blurTimer: ReturnType<typeof setTimeout>;
 
     function handleFocus() {
         clearTimeout(blurTimer);
@@ -83,7 +93,7 @@
         <AutocompleteDropdown
             bind:this={autocompleteComponent}
             field={autocompleteField}
-            query={value}
+            query={value || ''}
             bind:isOpen={isAutocompleteOpen}
             on:select={handleSelect}
         />

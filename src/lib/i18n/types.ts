@@ -213,6 +213,12 @@ export interface TranslationDictionary {
         coverCandidatesLabel: string;
         coverCandidateAlt: (index: number) => string;
         previewCover: string;
+        removeCover: string;
+        previousCover: string;
+        nextCover: string;
+        useThisCover: string;
+        selectedCover: string;
+        zoomCover: string;
         autofillConflictsTitle: string;
         autofillConflictsDesc: string;
         autofillReviewTitle: string;
@@ -241,6 +247,10 @@ export interface TranslationDictionary {
         validationPastDate: string;
         validationIsbn: string;
         validationRating: string;
+        saving: string;
+        unsavedChangesTitle: string;
+        unsavedChangesMessage: string;
+        discardChanges: string;
     };
     exportManager: {
         title: string;

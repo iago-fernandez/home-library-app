@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import type { CreateBookPayload, Book } from '#lib/types/book';
     import { t, locale } from '#lib/i18n';
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
     import { apiClient } from '#lib/api/client';
     import { bookStore } from '#lib/stores/book';
-    import { metadataProviders, autofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
+    import { metadataProviders, autofillGroups, autofillReviewAlways, formSectionStates } from '#lib/stores/preferences';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import BookCover from './BookCover.svelte';
@@ -18,13 +18,26 @@
         filterProposedMetadataByGroups,
         normalizeMetadataForForm,
         type AutofillFieldGroup
-    } from '../utils/metadataNormalizer';
-    import { Search, DownloadCloud, UploadCloud, Camera, AlertTriangle, X } from 'lucide-svelte';
+    } from '#lib/utils/metadataNormalizer';
+    import {
+        Search,
+        DownloadCloud,
+        UploadCloud,
+        Camera,
+        AlertTriangle,
+        X,
+        ChevronLeft,
+        ChevronRight,
+        Trash2,
+        ZoomIn
+    } from 'lucide-svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
     export let onSubmit: (payload: CreateBookPayload, imageFile?: File, scanNext?: boolean) => void;
     export let autoOpenScanner: boolean = false;
+    export let isDirty: boolean = false;
+    export let isSaving: boolean = false;
 
     let isLookingUp = false;
     let fetchId = '';
@@ -33,6 +46,10 @@
     let coverCandidates: string[] = [];
     let hoveredCoverUrl: string | null = null;
     let showCoverLightbox = false;
+    let lightboxIndex = 0;
+    let lightboxImageLoaded = false;
+    let lightboxImageError = false;
+    let localObjectUrl: string | null = null;
     let showBarcodeScanner = false;
     let showCameraCapture = false;
     let showCollisionModal = false;
@@ -46,66 +63,267 @@
         }
     });
 
+    onDestroy(() => {
+        if (localObjectUrl) {
+            URL.revokeObjectURL(localObjectUrl);
+            localObjectUrl = null;
+        }
+    });
+
     function normalizeIsbn(val?: string | null): string {
         return (val || '').replace(/[-\s]/g, '').toUpperCase();
     }
 
-    function selectCoverCandidate(url: string) {
-        formData.cover_url = url;
-        imagePreviewUrl = url;
-        selectedImageFile = undefined;
+    function resolveCoverUrl(path: string | null | undefined): string {
+        if (!path) return '';
+        if (path.startsWith('http') || path.startsWith('blob:') || path.startsWith('data:')) {
+            return path;
+        }
+        const cleanPath = path.startsWith('/') ? path : `/${path}`;
+        let baseUrl = import.meta.env.VITE_API_URL || '';
+        if (baseUrl.endsWith('/api')) {
+            baseUrl = baseUrl.slice(0, -4);
+        } else if (baseUrl.endsWith('/api/')) {
+            baseUrl = baseUrl.slice(0, -5);
+        }
+        return `${baseUrl}${cleanPath}`;
+    }
+
+    function revokeLocalObjectUrl() {
+        if (localObjectUrl) {
+            URL.revokeObjectURL(localObjectUrl);
+            localObjectUrl = null;
+        }
+    }
+
+    function setLocalObjectPreview(file: File) {
+        revokeLocalObjectUrl();
+        localObjectUrl = URL.createObjectURL(file);
+        selectedImageFile = file;
+        imagePreviewUrl = localObjectUrl;
+        formData.cover_url = '';
         removeHighlight('cover_url');
     }
 
+    function selectCoverCandidate(url: string) {
+        revokeLocalObjectUrl();
+        formData.cover_url = url;
+        imagePreviewUrl = url;
+        selectedImageFile = undefined;
+        if (fileInputRef) fileInputRef.value = '';
+        removeHighlight('cover_url');
+    }
+
+    function removeCover() {
+        revokeLocalObjectUrl();
+        formData.cover_url = '';
+        imagePreviewUrl = '';
+        selectedImageFile = undefined;
+        hoveredCoverUrl = null;
+        showCoverLightbox = false;
+        if (fileInputRef) fileInputRef.value = '';
+        removeHighlight('cover_url');
+    }
+
+    function openCoverLightbox(targetUrl?: string) {
+        if (lightboxCovers.length === 0) return;
+        const desired = targetUrl || activePreviewUrl || imagePreviewUrl;
+        const idx = desired ? lightboxCovers.indexOf(desired) : 0;
+        lightboxIndex = idx >= 0 ? idx : 0;
+        showCoverLightbox = true;
+    }
+
+    function stepLightbox(delta: number) {
+        if (lightboxCovers.length <= 1) return;
+        lightboxIndex = (lightboxIndex + delta + lightboxCovers.length) % lightboxCovers.length;
+    }
+
+    function handleCoverLightboxKeydown(e: KeyboardEvent) {
+        if (!showCoverLightbox) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            showCoverLightbox = false;
+        } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            stepLightbox(-1);
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
+            stepLightbox(1);
+        }
+    }
+
+    function buildDirtySnapshot(data: Partial<CreateBookPayload>): string {
+        const normalized: Record<string, unknown> = {};
+        for (const key of Object.keys(data).sort()) {
+            const val = data[key as keyof CreateBookPayload];
+            if (Array.isArray(val)) {
+                normalized[key] = val.map((item) => String(item));
+            } else if (typeof val === 'boolean') {
+                normalized[key] = val;
+            } else if (val === null || val === undefined || val === '') {
+                normalized[key] = '';
+            } else {
+                normalized[key] = String(val);
+            }
+        }
+        return JSON.stringify(normalized);
+    }
+
     let formData: Partial<CreateBookPayload> = getInitialFormData(initialData);
+    let initialSnapshot: string = buildDirtySnapshot(formData);
     let selectedImageFile: File | undefined = undefined;
     let imagePreviewUrl: string = formData.cover_url || '';
     let fileInputRef: HTMLInputElement;
 
     $: activePreviewUrl = hoveredCoverUrl || imagePreviewUrl;
+    $: hasCover = Boolean(imagePreviewUrl || formData.cover_url || selectedImageFile);
+    $: lightboxCovers = (() => {
+        const list: string[] = [];
+        const add = (u?: string | null) => {
+            if (u && !list.includes(u)) list.push(u);
+        };
+        add(imagePreviewUrl);
+        for (const c of coverCandidates) add(c);
+        return list;
+    })();
+    $: if (lightboxIndex >= lightboxCovers.length) lightboxIndex = 0;
+    $: lightboxCurrentUrl = lightboxCovers[lightboxIndex] || '';
+    $: if (lightboxCurrentUrl !== undefined) {
+        lightboxImageLoaded = false;
+        lightboxImageError = false;
+    }
+    $: isLightboxCurrentSelected = Boolean(lightboxCurrentUrl) && lightboxCurrentUrl === imagePreviewUrl;
+    $: isDirty = Boolean(selectedImageFile) || buildDirtySnapshot(formData) !== initialSnapshot;
+
+    function trackLightboxImage(node: HTMLImageElement) {
+        const handleLoad = () => {
+            lightboxImageLoaded = true;
+            lightboxImageError = false;
+        };
+        const handleError = () => {
+            lightboxImageError = true;
+            lightboxImageLoaded = true;
+        };
+        if (node.complete) {
+            if (node.naturalWidth === 0) {
+                handleError();
+            } else {
+                handleLoad();
+            }
+        }
+        node.addEventListener('load', handleLoad);
+        node.addEventListener('error', handleError);
+        return {
+            destroy() {
+                node.removeEventListener('load', handleLoad);
+                node.removeEventListener('error', handleError);
+            }
+        };
+    }
 
     let errors: Record<string, string> = {};
 
     function validateForm(): boolean {
         errors = {};
         if (!formData.title?.trim()) {
-            errors.title = $t.form?.validationRequiredTitle || 'Title is required';
+            errors.title = $t.form.validationRequiredTitle;
         }
         if (!formData.authors || formData.authors.length === 0) {
-            errors.authors = $t.form?.validationRequiredAuthor || 'At least one author is required';
+            errors.authors = $t.form.validationRequiredAuthor;
         }
-        // Basic type checks
-        // Positive Number checks
-        const positiveFields = ['page_count', 'volume_in_collection', 'volume_in_series', 'location_position', 'edition_number'];
+
+        const positiveFields = [
+            'page_count',
+            'volume_in_collection',
+            'volume_in_series',
+            'location_position',
+            'edition_number',
+            'printing_number',
+            'weight',
+            'dimension_length',
+            'dimension_width',
+            'dimension_depth',
+            'purchase_price'
+        ];
         positiveFields.forEach(field => {
-            if (formData[field as keyof CreateBookPayload] !== undefined && (formData[field as keyof CreateBookPayload] as number) < 0) {
-                errors[field] = $t.form?.validationPositiveNumber || 'Must be a positive number';
+            const val = formData[field as keyof CreateBookPayload];
+            if (val !== undefined && val !== null && val !== '' && Number(val) < 0) {
+                errors[field] = $t.form.validationPositiveNumber;
             }
         });
 
-        // Rating check
-        if (formData.rating !== undefined && (formData.rating < 0 || formData.rating > 10)) {
-            errors.rating = $t.form?.validationRating || 'Rating must be between 0 and 10';
+        if (formData.rating !== undefined && formData.rating !== null && (formData.rating < 0 || formData.rating > 10)) {
+            errors.rating = $t.form.validationRating;
         }
 
-        // ISBN check
-        if (formData.isbn_13 && formData.isbn_13.replace(/-/g, '').length !== 13) {
-            errors.isbn_13 = $t.form?.validationIsbn || 'Invalid ISBN format';
+        if (formData.isbn_13 && formData.isbn_13.replace(/[\s-]/g, '').length !== 13) {
+            errors.isbn_13 = $t.form.validationIsbn;
         }
-        if (formData.isbn_10 && formData.isbn_10.replace(/-/g, '').length !== 10) {
-            errors.isbn_10 = $t.form?.validationIsbn || 'Invalid ISBN format';
+        if (formData.isbn_10 && formData.isbn_10.replace(/[\s-]/g, '').length !== 10) {
+            errors.isbn_10 = $t.form.validationIsbn;
         }
 
-        // Past date checks
-        const dateFields = ['publish_date', 'original_publish_date', 'purchase_date', 'date_started', 'date_finished'];
+        const currentYear = new Date().getFullYear();
+        const yearFields = ['publish_date', 'original_publish_date'];
+        yearFields.forEach(field => {
+            const rawVal = formData[field as keyof CreateBookPayload];
+            if (rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== '') {
+                const yearNum = Number(String(rawVal).slice(0, 4));
+                if (!Number.isNaN(yearNum) && yearNum > currentYear) {
+                    errors[field] = $t.form.validationPastDate;
+                }
+            }
+        });
+
+        const dateFields = ['purchase_date', 'date_started', 'date_finished', 'loan_date'];
         const today = new Date().toISOString().split('T')[0];
         dateFields.forEach(field => {
             const dateVal = formData[field as keyof CreateBookPayload];
             if (dateVal && typeof dateVal === 'string' && dateVal > today) {
-                errors[field] = $t.form?.validationPastDate || 'Date cannot be in the future';
+                errors[field] = $t.form.validationPastDate;
             }
         });
-        return Object.keys(errors).length === 0;
+
+        const errorFields = Object.keys(errors);
+        if (errorFields.length > 0) {
+            const sectionMapping: Record<string, string> = {
+                isbn_13: 'identifiers',
+                isbn_10: 'identifiers',
+                title: 'core_metadata',
+                authors: 'core_metadata',
+                publish_date: 'pub_details',
+                original_publish_date: 'pub_details',
+                edition_number: 'pub_details',
+                printing_number: 'pub_details',
+                volume_in_collection: 'pub_details',
+                volume_in_series: 'pub_details',
+                page_count: 'physical_props',
+                dimension_length: 'physical_props',
+                dimension_width: 'physical_props',
+                dimension_depth: 'physical_props',
+                weight: 'physical_props',
+                purchase_date: 'acquisition',
+                purchase_price: 'acquisition',
+                location_position: 'location',
+                rating: 'reading',
+                date_started: 'reading',
+                date_finished: 'reading',
+                loan_date: 'lending'
+            };
+            formSectionStates.update((states: Record<string, boolean>) => {
+                const newStates = { ...states };
+                errorFields.forEach(field => {
+                    const sectionId = sectionMapping[field];
+                    if (sectionId) newStates[sectionId] = true;
+                });
+                return newStates;
+            });
+        }
+
+        return errorFields.length === 0;
     }
 
     function getInitialFormData(data: Book | null): Partial<CreateBookPayload> {
@@ -339,32 +557,36 @@
     function handleFileSelection(event: Event) {
         const target = event.target as HTMLInputElement;
         if (target.files && target.files.length > 0) {
-            selectedImageFile = target.files[0];
-            imagePreviewUrl = URL.createObjectURL(selectedImageFile);
-            formData.cover_url = '';
+            setLocalObjectPreview(target.files[0]);
         }
     }
 
     function handleCameraCapture(event: CustomEvent<File>) {
-        selectedImageFile = event.detail;
-        imagePreviewUrl = URL.createObjectURL(selectedImageFile);
-        formData.cover_url = '';
+        setLocalObjectPreview(event.detail);
     }
 
     function triggerFileInput() {
         fileInputRef.click();
     }
 
-    function handleSubmit(scanNext: boolean = false) {
+    export function submitForm(scanNext: boolean = false): boolean {
         if (validateForm()) {
-            onSubmit(formData as CreateBookPayload, selectedImageFile, scanNext);
-        } else {
-            // Scroll to top to see errors if any
-            const firstError = document.querySelector('.input-row.error');
-            if (firstError) {
-                firstError.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            const imageFile = selectedImageFile;
+            selectedImageFile = undefined;
+            initialSnapshot = buildDirtySnapshot(formData);
+            isDirty = false;
+            onSubmit(formData as CreateBookPayload, imageFile, scanNext);
+            return true;
         }
+        const firstError = document.querySelector('.input-row.error');
+        if (firstError) {
+            firstError.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return false;
+    }
+
+    function handleSubmit(scanNext: boolean = false) {
+        submitForm(scanNext);
     }
 
     function handleInput(event: Event) {
@@ -373,10 +595,6 @@
         if (id && errors[id]) {
             delete errors[id];
             errors = { ...errors };
-        } else {
-            // Support for components like ChipInput or DropdownSelect that might not emit standard input events with ids,
-            // or we might need to handle them differently, but for standard inputs this bubbles up perfectly.
-            // For ChipInput, authors is handled by its own bind. We can just clear it if we detect changes.
         }
     }
 
@@ -406,13 +624,13 @@
     })();
 </script>
 
-<svelte:window on:keydown={(e) => e.key === 'Escape' && showCoverLightbox && (showCoverLightbox = false)} />
+<svelte:window on:keydown|capture={handleCoverLightboxKeydown} />
 
 <BarcodeScannerModal bind:isOpen={showBarcodeScanner} on:scan={handleBarcodeScanned} />
 <CameraCaptureModal bind:isOpen={showCameraCapture} on:capture={handleCameraCapture} />
 <AutofillCollisionModal bind:isOpen={showCollisionModal} mode={collisionModalMode} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
 
-{#if showCoverLightbox && activePreviewUrl}
+{#if showCoverLightbox && lightboxCurrentUrl}
     <div class="cover-lightbox-backdrop" role="presentation" on:click|self={() => (showCoverLightbox = false)}>
         <div class="cover-lightbox-content" role="dialog" aria-modal="true" aria-label={$t.form.previewCover}>
             <button
@@ -423,13 +641,72 @@
             >
                 <X size={20} />
             </button>
-            <img src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+            <div class="cover-lightbox-stage">
+                {#if lightboxCovers.length > 1}
+                    <button
+                        type="button"
+                        class="cover-lightbox-nav"
+                        on:click={() => stepLightbox(-1)}
+                        aria-label={$t.form.previousCover}
+                    >
+                        <ChevronLeft size={24} />
+                    </button>
+                {/if}
+                <div class="cover-lightbox-frame">
+                    {#if !lightboxImageError}
+                        {#key lightboxCurrentUrl}
+                            <img
+                                use:trackLightboxImage
+                                class="cover-lightbox-img"
+                                class:loaded={lightboxImageLoaded}
+                                src={resolveCoverUrl(lightboxCurrentUrl)}
+                                alt={$t.form.coverPreviewAlt}
+                            />
+                        {/key}
+                        {#if !lightboxImageLoaded}
+                            <div class="cover-lightbox-loading" aria-hidden="true"></div>
+                        {/if}
+                    {:else}
+                        <div class="cover-lightbox-error">{$t.grid.noCover}</div>
+                    {/if}
+                </div>
+                {#if lightboxCovers.length > 1}
+                    <button
+                        type="button"
+                        class="cover-lightbox-nav"
+                        on:click={() => stepLightbox(1)}
+                        aria-label={$t.form.nextCover}
+                    >
+                        <ChevronRight size={24} />
+                    </button>
+                {/if}
+            </div>
+            {#if lightboxCovers.length > 1}
+                <div class="cover-lightbox-footer">
+                    <span class="cover-lightbox-counter">{lightboxIndex + 1} / {lightboxCovers.length}</span>
+                    {#if !isLightboxCurrentSelected}
+                        <button
+                            type="button"
+                            class="cover-lightbox-select"
+                            on:click={() => {
+                                selectCoverCandidate(lightboxCurrentUrl);
+                                showCoverLightbox = false;
+                            }}
+                        >
+                            {$t.form.useThisCover}
+                        </button>
+                    {:else}
+                        <span class="cover-lightbox-selected-badge">{$t.form.selectedCover}</span>
+                    {/if}
+                </div>
+            {/if}
         </div>
     </div>
 {/if}
 
 <form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={() => {
-    if ((document.activeElement as HTMLElement | null)?.id === 'smart_fetch_input') return;
+    const active = document.activeElement as HTMLElement | null;
+    if (active?.id === 'smart_fetch_input' || active?.classList.contains('chip-input')) return;
     handleSubmit(false);
 }} on:input={handleInput} use:clearHighlightOnInteraction>
     <div class="form-header">
@@ -437,11 +714,11 @@
         <div class="header-actions">
             <button type="button" class="btn-cancel" on:click={onCancel}>{$t.common.cancel}</button>
             {#if !initialData}
-                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)}>
-                    <Camera size={14} /> {$t.form.saveAndScanNext}
+                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)} disabled={isSaving}>
+                    <Camera size={14} /> {isSaving ? $t.form.saving : $t.form.saveAndScanNext}
                 </button>
             {/if}
-            <button type="submit" class="btn-submit">{$t.common.save}</button>
+            <button type="submit" class="btn-submit" disabled={isSaving}>{isSaving ? $t.form.saving : $t.common.save}</button>
         </div>
     </div>
 
@@ -449,7 +726,7 @@
         <div class="autofill-banner">
             <div class="autofill-header">
                 <Search size={18} />
-                <h4>{$t.form.autofillBannerTitle || 'Smart Fetch'}</h4>
+                <h4>{$t.form.autofillBannerTitle}</h4>
             </div>
             <p class="autofill-desc">{$t.form.autofillBannerDesc}</p>
             <div class="smart-fetch-container">
@@ -525,7 +802,7 @@
                     <button
                         type="button"
                         class="cover-preview has-image interactive"
-                        on:click={() => (showCoverLightbox = true)}
+                        on:click={() => openCoverLightbox(activePreviewUrl)}
                         aria-label={$t.form.previewCover}
                         title={$t.form.previewCover}
                     >
@@ -553,31 +830,52 @@
                         <button type="button" class="btn-secondary" on:click={() => showCameraCapture = true}>
                             <Camera size={16} /> {$t.form.takePhoto}
                         </button>
+                        {#if hasCover}
+                            <button type="button" class="btn-remove-cover" on:click={removeCover}>
+                                <Trash2 size={16} /> {$t.form.removeCover}
+                            </button>
+                        {/if}
                     </div>
                     <div class="input-row" style="width: 100%;" class:highlight-autofill={autoFilledFields.has('cover_url')}>
                         <label for="cover_url_manual">{$t.form.externalUrl}</label>
-                        <input type="url" id="cover_url_manual" autocomplete="off" spellcheck="false" bind:value={formData.cover_url} on:input={() => { imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; }} />
+                        <input type="url" id="cover_url_manual" autocomplete="off" spellcheck="false" bind:value={formData.cover_url} on:input={() => { revokeLocalObjectUrl(); imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; if (fileInputRef) fileInputRef.value = ''; }} />
                     </div>
                 </div>
             </div>
             {#if coverCandidates.length > 1}
                 <div class="cover-candidates-section">
-                    <span class="cover-candidates-label">{$t.form.coverCandidatesLabel}</span>
+                    <div class="cover-candidates-header">
+                        <span class="cover-candidates-label">{$t.form.coverCandidatesLabel}</span>
+                        <button type="button" class="btn-open-gallery" on:click={() => openCoverLightbox()}>
+                            <ZoomIn size={14} /> {$t.form.previewCover}
+                        </button>
+                    </div>
                     <div class="cover-candidates-strip">
                         {#each coverCandidates as candidate, idx}
-                            <button
-                                type="button"
-                                class="cover-candidate-btn"
-                                class:selected={formData.cover_url === candidate && !selectedImageFile}
-                                on:click={() => selectCoverCandidate(candidate)}
-                                on:mouseenter={() => (hoveredCoverUrl = candidate)}
-                                on:mouseleave={() => (hoveredCoverUrl = null)}
-                                on:focus={() => (hoveredCoverUrl = candidate)}
-                                on:blur={() => (hoveredCoverUrl = null)}
-                                aria-label={$t.form.coverCandidateAlt(idx + 1)}
-                            >
-                                <img src={candidate} alt={$t.form.coverCandidateAlt(idx + 1)} loading="lazy" />
-                            </button>
+                            <div class="cover-candidate-item">
+                                <button
+                                    type="button"
+                                    class="cover-candidate-btn"
+                                    class:selected={formData.cover_url === candidate && !selectedImageFile}
+                                    on:click={() => selectCoverCandidate(candidate)}
+                                    on:mouseenter={() => (hoveredCoverUrl = candidate)}
+                                    on:mouseleave={() => (hoveredCoverUrl = null)}
+                                    on:focus={() => (hoveredCoverUrl = candidate)}
+                                    on:blur={() => (hoveredCoverUrl = null)}
+                                    aria-label={$t.form.coverCandidateAlt(idx + 1)}
+                                >
+                                    <img src={candidate} alt={$t.form.coverCandidateAlt(idx + 1)} loading="lazy" />
+                                </button>
+                                <button
+                                    type="button"
+                                    class="cover-candidate-zoom"
+                                    on:click|stopPropagation={() => openCoverLightbox(candidate)}
+                                    aria-label={$t.form.zoomCover}
+                                    title={$t.form.zoomCover}
+                                >
+                                    <ZoomIn size={13} />
+                                </button>
+                            </div>
                         {/each}
                     </div>
                 </div>
@@ -641,9 +939,10 @@
                     <input type="number" id="edition_number" bind:value={formData.edition_number} min="1" />
                     {#if errors.edition_number}<span class="error-text">{errors.edition_number}</span>{/if}
                 </div>
-                <div class="input-row">
+                <div class="input-row" class:error={!!errors.printing_number}>
                     <label for="printing_number">{$t.form.printingNumber}</label>
                     <input type="number" id="printing_number" bind:value={formData.printing_number} min="1" step="1" />
+                    {#if errors.printing_number}<span class="error-text">{errors.printing_number}</span>{/if}
                 </div>
             </div>
             <div class="input-row">
@@ -677,24 +976,28 @@
         <CollapsibleFieldset id="physical_props" sectionTitle={$t.form.physicalProps}>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('book_format')}>
                 <label for="book_format">{$t.form.bookFormat}</label>
-                <input type="text" id="book_format" bind:value={formData.book_format} />
+                <AutoExpandTextarea id="book_format" bind:value={formData.book_format} autocompleteField="book_format" />
             </div>
             <div class="input-row" class:error={!!errors.page_count} class:highlight-autofill={autoFilledFields.has('page_count')}>
                 <label for="page_count">{$t.form.pageCount}</label>
                 <input type="number" id="page_count" bind:value={formData.page_count} min="0" />
                 {#if errors.page_count}<span class="error-text">{errors.page_count}</span>{/if}
             </div>
-            <div class="input-row" class:highlight-autofill={autoFilledFields.has('dimension_length') || autoFilledFields.has('dimension_width') || autoFilledFields.has('dimension_depth')}>
-                <label for="dimensions">{$t.form.dimensions} (cm)</label>
+            <div class="input-row" class:error={!!(errors.dimension_length || errors.dimension_width || errors.dimension_depth)} class:highlight-autofill={autoFilledFields.has('dimension_length') || autoFilledFields.has('dimension_width') || autoFilledFields.has('dimension_depth')}>
+                <label for="dimension_length">{$t.form.dimensions} (cm)</label>
                 <div style="display: flex; gap: 8px;">
                     <input type="number" id="dimension_length" placeholder="{$t.form.length}" bind:value={formData.dimension_length} step="0.1" min="0" />
                     <input type="number" id="dimension_width" placeholder="{$t.form.width}" bind:value={formData.dimension_width} step="0.1" min="0" />
                     <input type="number" id="dimension_depth" placeholder="{$t.form.depth}" bind:value={formData.dimension_depth} step="0.1" min="0" />
-                                    </div>
+                </div>
+                {#if errors.dimension_length || errors.dimension_width || errors.dimension_depth}
+                    <span class="error-text">{errors.dimension_length || errors.dimension_width || errors.dimension_depth}</span>
+                {/if}
             </div>
-            <div class="input-row" class:highlight-autofill={autoFilledFields.has('weight')}>
+            <div class="input-row" class:error={!!errors.weight} class:highlight-autofill={autoFilledFields.has('weight')}>
                 <label for="weight">{$t.form.weight} (g)</label>
                 <input type="number" id="weight" bind:value={formData.weight} step="0.1" min="0" />
+                {#if errors.weight}<span class="error-text">{errors.weight}</span>{/if}
             </div>
             <div class="input-row" class:highlight-autofill={autoFilledFields.has('language')}>
                 <label for="language">{$t.form.language}</label>
@@ -736,9 +1039,10 @@
                     <input type="date" id="purchase_date" bind:value={formData.purchase_date} />
                     {#if errors.purchase_date}<span class="error-text">{errors.purchase_date}</span>{/if}
                 </div>
-                <div class="input-row">
+                <div class="input-row" class:error={!!errors.purchase_price}>
                     <label for="purchase_price">{$t.form.purchasePrice}</label>
-                    <input type="number" step="0.01" id="purchase_price" bind:value={formData.purchase_price} />
+                    <input type="number" step="0.01" min="0" id="purchase_price" bind:value={formData.purchase_price} />
+                    {#if errors.purchase_price}<span class="error-text">{errors.purchase_price}</span>{/if}
                 </div>
             </div>
             <div class="input-row">
@@ -747,7 +1051,7 @@
             </div>
             <div class="input-row">
                 <label for="acquisition_type">{$t.form.acquisitionType}</label>
-                <input type="text" id="acquisition_type" bind:value={formData.acquisition_type} />
+                <AutoExpandTextarea id="acquisition_type" bind:value={formData.acquisition_type} autocompleteField="acquisition_type" />
             </div>
         </CollapsibleFieldset>
 
@@ -778,7 +1082,7 @@
         <CollapsibleFieldset id="condition" sectionTitle={$t.form.conditionNotes}>
             <div class="input-row">
                 <label for="condition_state">{$t.form.conditionState}</label>
-                <input type="text" id="condition_state" bind:value={formData.condition_state} />
+                <AutoExpandTextarea id="condition_state" bind:value={formData.condition_state} autocompleteField="condition_state" />
             </div>
             <div class="input-row">
                 <label for="public_notes">{$t.form.publicNotes}</label>
@@ -842,9 +1146,10 @@
                     <AutoExpandTextarea id="loaned_to" bind:value={formData.loaned_to} />
                 </div>
                 <div class="input-grid">
-                    <div class="input-row">
+                    <div class="input-row" class:error={!!errors.loan_date}>
                         <label for="loan_date">{$t.form.loanDate}</label>
                         <input type="date" id="loan_date" bind:value={formData.loan_date} />
+                        {#if errors.loan_date}<span class="error-text">{errors.loan_date}</span>{/if}
                     </div>
                     <div class="input-row">
                         <label for="expected_return_date">{$t.form.expectedReturnDate}</label>
@@ -1096,15 +1401,38 @@
 
     .cover-buttons-row {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         width: 100%;
     }
 
     .cover-buttons-row .btn-secondary {
-        flex: 1;
+        flex: 1 1 120px;
         justify-content: center;
         padding: 8px;
         font-size: 13px;
+    }
+
+    .btn-remove-cover {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 10px;
+        font-size: 13px;
+        font-weight: 500;
+        background-color: transparent;
+        color: var(--danger-color, #dc2626);
+        border: 1px solid #fca5a5;
+        border-radius: 4px;
+        cursor: pointer;
+        flex: 1 1 120px;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-remove-cover:hover {
+        background-color: #fef2f2;
+        border-color: #ef4444;
     }
 
     .input-row {
@@ -1233,10 +1561,37 @@
         gap: 8px;
     }
 
+    .cover-candidates-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
     .cover-candidates-label {
         font-size: 12px;
         font-weight: 500;
         color: var(--text-muted);
+    }
+
+    .btn-open-gallery {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+        font-size: 12px;
+        font-weight: 500;
+        background: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        color: var(--text-main);
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-open-gallery:hover {
+        border-color: var(--primary-color);
+        color: var(--primary-color);
     }
 
     .cover-candidates-strip {
@@ -1247,16 +1602,21 @@
         -webkit-overflow-scrolling: touch;
     }
 
-    .cover-candidate-btn {
+    .cover-candidate-item {
+        position: relative;
         flex: 0 0 auto;
-        width: 64px;
-        height: 96px;
+    }
+
+    .cover-candidate-btn {
+        width: 72px;
+        height: 108px;
         padding: 0;
         border: 2px solid var(--border-color);
         border-radius: 4px;
         overflow: hidden;
         background: var(--bg-color);
         cursor: pointer;
+        display: block;
         transition: border-color 0.15s ease, transform 0.15s ease;
     }
 
@@ -1277,42 +1637,180 @@
         display: block;
     }
 
+    .cover-candidate-zoom {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 4px;
+        border: 1px solid rgba(15, 23, 42, 0.2);
+        background: rgba(15, 23, 42, 0.68);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0.88;
+        transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cover-candidate-zoom:hover {
+        opacity: 1;
+        background: rgba(15, 23, 42, 0.9);
+    }
+
     .cover-lightbox-backdrop {
         position: fixed;
         inset: 0;
         z-index: 2500;
-        background: rgba(15, 23, 42, 0.82);
-        backdrop-filter: blur(3px);
+        background: rgba(15, 23, 42, 0.86);
+        backdrop-filter: blur(4px);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: 20px;
     }
 
     .cover-lightbox-content {
         position: relative;
-        max-width: min(88vw, 400px);
-        max-height: 82vh;
+        max-width: min(94vw, 680px);
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+    }
+
+    .cover-lightbox-stage {
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 12px;
     }
 
-    .cover-lightbox-content img {
-        max-width: 100%;
-        max-height: 80vh;
+    .cover-lightbox-frame {
+        position: relative;
+        min-width: min(56vw, 240px);
+        min-height: min(44vh, 320px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.45);
+    }
+
+    .cover-lightbox-img {
+        min-height: min(56vh, 480px);
+        max-height: min(74vh, 660px);
+        max-width: min(78vw, 520px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
         border-radius: 8px;
         box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
         display: block;
-        background: var(--panel-bg);
+        background: transparent;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .cover-lightbox-img.loaded {
+        opacity: 1;
+    }
+
+    .cover-lightbox-loading {
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+        background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.14) 50%, rgba(255,255,255,0.06) 75%);
+        background-size: 200% 100%;
+        animation: lightboxShimmer 1.4s infinite;
+    }
+
+    .cover-lightbox-error {
+        color: #e2e8f0;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 24px;
+        text-align: center;
+    }
+
+    @keyframes lightboxShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    .cover-lightbox-nav {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cover-lightbox-nav:hover {
+        background: rgba(15, 23, 42, 0.92);
+        border-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .cover-lightbox-footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .cover-lightbox-counter {
+        color: #f1f5f9;
+        font-size: 13px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .cover-lightbox-select {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: 1px solid var(--primary-color);
+        background: var(--primary-color);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .cover-lightbox-select:hover {
+        background: var(--primary-hover);
+    }
+
+    .cover-lightbox-selected-badge {
+        padding: 6px 12px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(15, 23, 42, 0.65);
+        color: #e2e8f0;
+        font-size: 13px;
+        font-weight: 500;
     }
 
     .cover-lightbox-close {
         position: absolute;
-        top: -12px;
-        right: -12px;
-        width: 34px;
-        height: 34px;
+        top: -14px;
+        right: -14px;
+        width: 36px;
+        height: 36px;
         padding: 0;
         border-radius: 50%;
         border: 1px solid var(--border-color);
@@ -1323,6 +1821,7 @@
         justify-content: center;
         cursor: pointer;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        z-index: 2;
     }
 
     .cover-lightbox-close:hover {
@@ -1402,9 +1901,30 @@
             flex-wrap: wrap;
         }
 
-        .cover-buttons-row .btn-secondary {
+        .cover-buttons-row .btn-secondary,
+        .btn-remove-cover {
             min-height: 40px;
             flex: 1 1 140px;
+        }
+
+        .cover-lightbox-stage {
+            gap: 8px;
+        }
+
+        .cover-lightbox-img {
+            min-height: min(44vh, 320px);
+            max-height: 60vh;
+            max-width: min(72vw, 276px);
+        }
+
+        .cover-lightbox-nav {
+            width: 36px;
+            height: 36px;
+        }
+
+        .cover-lightbox-close {
+            top: -10px;
+            right: 0;
         }
 
         .input-grid {

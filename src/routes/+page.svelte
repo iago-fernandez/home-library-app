@@ -28,6 +28,12 @@
   let showMoveToLibraryModal = false;
   let showUserGuideModal = false;
   let isSubmitting = false;
+  let editingBookId: string | null = null;
+  let isFormDirty = false;
+  let isPromptingUnsaved = false;
+  let isSwitchingEditTarget = false;
+  let bookFormRef: BookForm | null = null;
+  let batchEditFormRef: BatchEditForm | null = null;
 
   let isResizingPanel = false;
   
@@ -158,7 +164,9 @@
     ]
   };
 
-  $: selectedBook = $bookStore.find(b => b.id === $selectedId);
+  $: if (activePanel === 'editBook' && $selectedId !== editingBookId && !isPromptingUnsaved) {
+    void handleSelectionChangeWhileEditing($selectedId);
+  }
 
   
 
@@ -212,39 +220,137 @@
     if ($selectedIds.length > 0) {
         const isOutsideGrid = !target.closest('.table-wrapper') && !target.closest('.mosaic-wrapper');
         
-        const isModal = !!target.closest('.modal-overlay');
-        const isBatchPanel = !!target.closest('.batch-edit-panel');
-        const isEditPanel = activePanel === 'editBook' && !!target.closest('.side-panel');
+        const isModal = !!(target.closest('.modal-overlay') || target.closest('.modal-backdrop') || target.closest('.cover-lightbox-backdrop'));
+        const isEditPanel = (activePanel === 'editBook' || activePanel === 'batchEdit') && !!target.closest('.side-panel');
         
         const inBar = !!(target.closest('.top-bar') || target.closest('.toolbar') || target.closest('.side-panel') || target.closest('.mobile-selection-bar'));
         const isInteractive = !!(target.closest('button') || target.closest('.dropdown-menu') || target.closest('input') || target.closest('select') || target.closest('textarea') || target.closest('label') || target.closest('a'));
         const isProtectedBarClick = inBar && isInteractive;
 
-        if (isOutsideGrid && !isModal && !isBatchPanel && !isEditPanel && !isProtectedBarClick) {
+        if (isOutsideGrid && !isModal && !isEditPanel && !isProtectedBarClick) {
             bookStore.clearSelection();
         }
     }
   }
 
   $: if (!$canEditActiveLibrary && (activePanel === 'addBook' || activePanel === 'editBook' || activePanel === 'batchEdit')) {
+    isFormDirty = false;
+    editingBookId = null;
     activePanel = 'actions';
   }
 
-  function handleAddBookClick() {
+  async function guardUnsavedChanges(): Promise<'proceed' | 'saved' | 'cancel'> {
+    const isEditingForm = activePanel === 'addBook' || activePanel === 'editBook' || activePanel === 'batchEdit';
+    if (!isEditingForm || !isFormDirty) return 'proceed';
+    if (isPromptingUnsaved) return 'cancel';
+
+    isPromptingUnsaved = true;
+    try {
+      const choice = await dialogStore.choose({
+        title: $t.form.unsavedChangesTitle,
+        message: $t.form.unsavedChangesMessage,
+        confirmText: $t.common.save,
+        discardText: $t.form.discardChanges,
+        cancelText: $t.common.cancel
+      });
+
+      if (choice === 'cancel') return 'cancel';
+      if (choice === 'discard') {
+        isFormDirty = false;
+        return 'proceed';
+      }
+
+      isSwitchingEditTarget = true;
+      try {
+        const ok = activePanel === 'batchEdit'
+          ? batchEditFormRef?.submitForm(false) ?? false
+          : bookFormRef?.submitForm(false) ?? false;
+        if (ok) {
+          isFormDirty = false;
+          return 'saved';
+        }
+        return 'cancel';
+      } finally {
+        isSwitchingEditTarget = false;
+      }
+    } finally {
+      isPromptingUnsaved = false;
+    }
+  }
+
+  async function handleSelectionChangeWhileEditing(nextId: string | null) {
+    if (activePanel !== 'editBook' || nextId === editingBookId || isPromptingUnsaved) return;
+
+    if (!isFormDirty) {
+      if (nextId) {
+        editingBookId = nextId;
+      } else {
+        editingBookId = null;
+        activePanel = 'actions';
+      }
+      return;
+    }
+
+    const previousId = editingBookId;
+    const outcome = await guardUnsavedChanges();
+    if (outcome === 'cancel') {
+      if (previousId) {
+        bookStore.selectedId.set(previousId);
+        bookStore.selectedIds.set([previousId]);
+      }
+      return;
+    }
+
+    if (nextId) {
+      editingBookId = nextId;
+      activePanel = 'editBook';
+    } else {
+      editingBookId = null;
+      activePanel = 'actions';
+    }
+  }
+
+  async function handleLibraryChange(nextLibraryId: string) {
+    if ($libraryStore.activeLibraryId === nextLibraryId) return;
+    const outcome = await guardUnsavedChanges();
+    if (outcome === 'cancel') return;
+    editingBookId = null;
+    activePanel = 'actions';
+    libraryStore.setActiveLibrary(nextLibraryId);
+  }
+
+  function handleBeforeUnload(e: BeforeUnloadEvent) {
+    const isEditingForm = activePanel === 'addBook' || activePanel === 'editBook' || activePanel === 'batchEdit';
+    if (isEditingForm && isFormDirty) {
+      e.preventDefault();
+    }
+  }
+
+  async function handleAddBookClick() {
     if (!$canEditActiveLibrary) return;
+    if ((await guardUnsavedChanges()) === 'cancel') return;
+    editingBookId = null;
     activePanel = 'addBook';
   }
 
-  function handleEditBookClick() {
+  async function handleEditBookClick() {
     if (!$canEditActiveLibrary) return;
     if ($selectedIds.length === 1) {
+      if (activePanel === 'editBook' && editingBookId === $selectedId) return;
+      if ((await guardUnsavedChanges()) === 'cancel') return;
+      editingBookId = $selectedId;
       activePanel = 'editBook';
     } else if ($selectedIds.length > 1) {
+      if (activePanel === 'batchEdit') return;
+      if ((await guardUnsavedChanges()) === 'cancel') return;
+      editingBookId = null;
       activePanel = 'batchEdit';
     }
   }
 
-  function handleFilterClick() {
+  async function handleFilterClick() {
+    if ((await guardUnsavedChanges()) === 'cancel') return;
+    editingBookId = null;
     activePanel = 'filter';
     if (activeFilters.length === 0) {
       addFilterRule();
@@ -272,11 +378,22 @@
     }
   }
 
-  function handleFormCancel() {
+  function closeFormPanel() {
+    isFormDirty = false;
+    editingBookId = null;
     activePanel = 'actions';
   }
 
+  async function handleFormCancel() {
+    if ((await guardUnsavedChanges()) === 'cancel') return;
+    closeFormPanel();
+  }
+
   function handleGlobalKeydown(e: KeyboardEvent) {
+    if ($dialogStore.isOpen) return;
+    if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop'))) {
+        return;
+    }
     if (typeof document !== 'undefined' && document.activeElement?.classList.contains('shortcut-btn')) {
         return;
     }
@@ -291,6 +408,10 @@
     ].filter(Boolean).join('+');
 
     const sc = $activeShortcuts;
+
+    if (isInput && (keyCombo === 'ctrl+a' || e.key === 'Delete')) {
+        return;
+    }
 
     // Skip if user is typing in an input and the shortcut has NO modifiers
     if (isInput && !e.ctrlKey && !e.altKey) {
@@ -307,7 +428,7 @@
       if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
-      activePanel = 'addBook';
+      void handleAddBookClick();
     } else if (keyCombo === sc.search) {
       e.preventDefault();
       e.stopPropagation();
@@ -333,7 +454,7 @@
       if (!$canEditActiveLibrary) return;
       e.preventDefault();
       e.stopPropagation();
-      activePanel = $selectedIds.length === 1 ? 'editBook' : 'batchEdit';
+      void handleEditBookClick();
     } else if (keyCombo === sc.moveBook && $selectedIds.length > 0) {
       if (!$canEditActiveLibrary) return;
       e.preventDefault();
@@ -355,7 +476,7 @@
         if (openMenu || mobileNavOpen) { closeMenus(); return; }
         if (showExportModal || showSettingsModal) { showExportModal = false; showSettingsModal = false; return; }
         if ($localSearchActive) { bookStore.toggleLocalSearch(); return; }
-        if (activePanel !== 'actions') { handleFormCancel(); return; }
+        if (activePanel !== 'actions') { void handleFormCancel(); return; }
         if ($selectedIds.length > 0) { bookStore.clearSelection(); return; }
         if ($multiSelectMode) { bookStore.toggleMultiSelectMode(); return; }
     }
@@ -364,44 +485,71 @@
   let addBookFormKey = 0;
   let autoOpenScannerOnAdd = false;
 
+  async function importCoverInBackground(bookId: string, url: string) {
+    try {
+      const uploadResponse = await apiClient.importCoverFromUrl(url);
+      await bookStore.patchBook(bookId, { cover_url: uploadResponse.url });
+    } catch (error) {
+      console.warn('Server-side cover import failed, keeping original URL', error);
+    }
+  }
+
   async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File, scanNext = false) {
     if (isSubmitting) return;
     isSubmitting = true;
+
+    const targetPanel = activePanel;
+    const targetEditId = editingBookId || $selectedId;
+    const closeAfterSave = !isSwitchingEditTarget;
+    const externalCoverUrl = !imageFile && payload.cover_url && payload.cover_url.startsWith('http') && !payload.cover_url.includes(window.location.hostname)
+      ? payload.cover_url
+      : null;
 
     try {
       if (imageFile) {
         const uploadResponse = await apiClient.uploadCover(imageFile);
         payload.cover_url = uploadResponse.url;
-      } else if (payload.cover_url && payload.cover_url.startsWith('http') && !payload.cover_url.includes(window.location.hostname)) {
-        try {
-          const uploadResponse = await apiClient.importCoverFromUrl(payload.cover_url);
-          payload.cover_url = uploadResponse.url;
-        } catch (error) {
-          console.warn('Server-side cover import failed, keeping original URL', error);
-        }
       }
 
-      if (activePanel === 'editBook' && $selectedId) {
-        bookStore.updateBook($selectedId, payload).catch(e => {
-            console.error("Failed to update book", e);
+      if (targetPanel === 'editBook' && targetEditId) {
+        const updatePromise = bookStore.updateBook(targetEditId, payload).catch(e => {
+          console.error('Failed to update book', e);
         });
-        autoOpenScannerOnAdd = false;
-        activePanel = 'actions';
+        if (externalCoverUrl) {
+          void updatePromise.then(() => importCoverInBackground(targetEditId, externalCoverUrl));
+        }
+        if (closeAfterSave && editingBookId === targetEditId) {
+          isFormDirty = false;
+          autoOpenScannerOnAdd = false;
+          editingBookId = null;
+          activePanel = 'actions';
+        }
       } else {
         if ($libraryStore.activeLibraryId) {
-            payload.library_id = $libraryStore.activeLibraryId;
+          payload.library_id = $libraryStore.activeLibraryId;
         }
         if (scanNext) {
-          await bookStore.addBook(payload);
+          const created = await bookStore.addBook(payload);
+          if (externalCoverUrl) {
+            void importCoverInBackground(created.id, externalCoverUrl);
+          }
+          isFormDirty = false;
           addBookFormKey += 1;
           autoOpenScannerOnAdd = true;
           activePanel = 'addBook';
         } else {
-          bookStore.addBook(payload).catch(e => {
-              console.error("Failed to add book", e);
+          if (closeAfterSave) {
+            isFormDirty = false;
+            autoOpenScannerOnAdd = false;
+            activePanel = 'actions';
+          }
+          bookStore.addBook(payload).then((created) => {
+            if (externalCoverUrl) {
+              void importCoverInBackground(created.id, externalCoverUrl);
+            }
+          }).catch(e => {
+            console.error('Failed to add book', e);
           });
-          autoOpenScannerOnAdd = false;
-          activePanel = 'actions';
         }
       }
     } catch (error) {
@@ -541,7 +689,7 @@
   }
 </script>
 
-<svelte:window on:click={handleWindowClick} on:keydown|capture={handleGlobalKeydown} on:mousemove={onWindowMouseMove} on:mouseup={onWindowMouseUp} on:touchmove={onWindowMouseMove} on:touchend={onWindowMouseUp} />
+<svelte:window on:click={handleWindowClick} on:keydown|capture={handleGlobalKeydown} on:beforeunload={handleBeforeUnload} on:mousemove={onWindowMouseMove} on:mouseup={onWindowMouseUp} on:touchmove={onWindowMouseMove} on:touchend={onWindowMouseUp} />
 
 <div class="app-container">
   <header class="top-bar" style="background-color: var(--topbar-bg);">
@@ -568,13 +716,13 @@
         <button class="menu-btn" class:active={openMenu === 'Edit'} on:click={() => toggleMenu('Edit')}>{$t.menu.edit}</button>
         {#if openMenu === 'Edit'}
           <div class="dropdown-menu">
-            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary) { activePanel = 'addBook'; closeMenus(); } }} disabled={!$canEditActiveLibrary}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary) { void handleAddBookClick(); closeMenus(); } }} disabled={!$canEditActiveLibrary}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$t.menu.addBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.newBook)})</span>
               </div>
             </button>
-            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary && $selectedIds.length > 0) { activePanel = $selectedIds.length === 1 ? 'editBook' : 'batchEdit'; closeMenus(); } }} disabled={!$canEditActiveLibrary || $selectedIds.length === 0}>
+            <button class="dropdown-item" on:click={() => { if ($canEditActiveLibrary && $selectedIds.length > 0) { void handleEditBookClick(); closeMenus(); } }} disabled={!$canEditActiveLibrary || $selectedIds.length === 0}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$selectedIds.length > 1 ? $t.menu.editBooks : $t.menu.editBook}</span>
                 <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.editBook)})</span>
@@ -683,7 +831,7 @@
                     label: l.role !== 'owner' ? `${l.name} (${l.owner_username})` : l.name
                 }))}
                 value={$libraryStore.activeLibraryId || ''}
-                on:change={(e) => libraryStore.setActiveLibrary(e.detail.value)}
+                on:change={(e) => void handleLibraryChange(e.detail.value)}
                 customClass="library-dropdown"
                 placeholder={$t.libraryManager.selectLibrary}
                 align="right"
@@ -874,7 +1022,7 @@
     {#if activePanel !== 'actions'}
       <!-- svelte-ignore a11y-click-events-have-key-events -->
       <!-- svelte-ignore a11y-no-static-element-interactions -->
-      <div class="drawer-backdrop hidden-desktop" on:click={() => activePanel = 'actions'}></div>
+      <div class="drawer-backdrop hidden-desktop" on:click={handleFormCancel}></div>
     {/if}
 
     <aside class="side-panel" class:drawer-open={activePanel !== 'actions'} class:wide-panel={activePanel === 'addBook' || activePanel === 'editBook' || activePanel === 'filter' || activePanel === 'batchEdit'} class:toolbar-mode={activePanel === 'actions'} class:is-resizing={isResizingPanel} style={activePanel !== 'actions' && typeof window !== 'undefined' && window.innerWidth >= 769 ? `width: ${$sidePanelWidth}px` : ''}>
@@ -956,18 +1104,21 @@
         </div>
       {:else if activePanel === 'addBook' || activePanel === 'editBook'}
         <div class="panel-content">
-          {#key activePanel === 'addBook' ? `add-${addBookFormKey}` : `edit-${$selectedId || ''}`}
+          {#key activePanel === 'addBook' ? `add-${addBookFormKey}` : `edit-${editingBookId || ''}`}
             <BookForm
-              initialData={activePanel === 'editBook' ? selectedBook : null}
+              bind:this={bookFormRef}
+              bind:isDirty={isFormDirty}
+              isSaving={isSubmitting}
+              initialData={activePanel === 'editBook' ? ($bookStore.find(b => b.id === editingBookId) || null) : null}
               autoOpenScanner={activePanel === 'addBook' && autoOpenScannerOnAdd}
-              onCancel={() => { autoOpenScannerOnAdd = false; handleFormCancel(); }}
+              onCancel={() => { autoOpenScannerOnAdd = false; void handleFormCancel(); }}
               onSubmit={handleFormSubmit}
             />
           {/key}
         </div>
       {:else if activePanel === 'batchEdit'}
         <div class="panel-content">
-          <BatchEditForm onCancel={handleFormCancel} />
+          <BatchEditForm bind:this={batchEditFormRef} bind:isDirty={isFormDirty} onCancel={handleFormCancel} onSaved={closeFormPanel} />
         </div>
       {:else if activePanel === 'filter'}
         <div class="panel-content filter-panel">
@@ -1314,6 +1465,7 @@
 
   .center-stage {
     flex: 1;
+    min-width: 0;
     background-color: var(--bg-color);
     display: flex;
     flex-direction: column;
@@ -1472,6 +1624,7 @@
   }
 
   .side-panel {
+    flex-shrink: 0;
     background-color: var(--panel-bg);
     border-left: 1px solid var(--border-color);
     transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);

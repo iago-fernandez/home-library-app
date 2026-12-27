@@ -281,6 +281,12 @@ export const en: TranslationDictionary = {
         coverCandidatesLabel: 'Available covers',
         coverCandidateAlt: (index) => `Cover option ${index}`,
         previewCover: 'Preview cover',
+        removeCover: 'Remove cover',
+        previousCover: 'Previous cover',
+        nextCover: 'Next cover',
+        useThisCover: 'Use this cover',
+        selectedCover: 'Current cover',
+        zoomCover: 'Zoom cover',
         fetchPlaceholder: 'ISBN, OCLC, or OpenLibrary ID',
         coverImage: 'Cover Image',
         coverPreviewAlt: 'Cover Preview',
@@ -300,7 +306,11 @@ export const en: TranslationDictionary = {
         validationPositiveNumber: 'Must be a positive number',
         validationPastDate: 'Date cannot be in the future',
         validationIsbn: 'Invalid ISBN format',
-        validationRating: 'Rating must be between 0 and 10'
+        validationRating: 'Rating must be between 0 and 10',
+        saving: 'Saving...',
+        unsavedChangesTitle: 'Unsaved changes',
+        unsavedChangesMessage: 'You have unsaved changes in this form. What would you like to do?',
+        discardChanges: 'Discard'
     },
     exportManager: {
         title: 'Export Data',
