@@ -164,8 +164,6 @@
     ]
   };
 
-  $: editingBook = editingBookId ? $bookStore.find(b => b.id === editingBookId) || null : null;
-
   $: if (activePanel === 'editBook' && $selectedId !== editingBookId && !isPromptingUnsaved) {
     void handleSelectionChangeWhileEditing($selectedId);
   }
@@ -247,37 +245,36 @@
     if (isPromptingUnsaved) return 'cancel';
 
     isPromptingUnsaved = true;
-    let choice: 'confirm' | 'discard' | 'cancel' = 'cancel';
     try {
-      choice = await dialogStore.choose({
+      const choice = await dialogStore.choose({
         title: $t.form.unsavedChangesTitle,
         message: $t.form.unsavedChangesMessage,
         confirmText: $t.common.save,
         discardText: $t.form.discardChanges,
         cancelText: $t.common.cancel
       });
+
+      if (choice === 'cancel') return 'cancel';
+      if (choice === 'discard') {
+        isFormDirty = false;
+        return 'proceed';
+      }
+
+      isSwitchingEditTarget = true;
+      try {
+        const ok = activePanel === 'batchEdit'
+          ? batchEditFormRef?.submitForm(false) ?? false
+          : bookFormRef?.submitForm(false) ?? false;
+        if (ok) {
+          isFormDirty = false;
+          return 'saved';
+        }
+        return 'cancel';
+      } finally {
+        isSwitchingEditTarget = false;
+      }
     } finally {
       isPromptingUnsaved = false;
-    }
-
-    if (choice === 'cancel') return 'cancel';
-    if (choice === 'discard') {
-      isFormDirty = false;
-      return 'proceed';
-    }
-
-    isSwitchingEditTarget = true;
-    try {
-      const ok = activePanel === 'batchEdit'
-        ? batchEditFormRef?.submitForm(false) ?? false
-        : bookFormRef?.submitForm(false) ?? false;
-      if (ok) {
-        isFormDirty = false;
-        return 'saved';
-      }
-      return 'cancel';
-    } finally {
-      isSwitchingEditTarget = false;
     }
   }
 
@@ -394,6 +391,9 @@
 
   function handleGlobalKeydown(e: KeyboardEvent) {
     if ($dialogStore.isOpen) return;
+    if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop'))) {
+        return;
+    }
     if (typeof document !== 'undefined' && document.activeElement?.classList.contains('shortcut-btn')) {
         return;
     }
@@ -408,6 +408,10 @@
     ].filter(Boolean).join('+');
 
     const sc = $activeShortcuts;
+
+    if (isInput && (keyCombo === 'ctrl+a' || e.key === 'Delete')) {
+        return;
+    }
 
     // Skip if user is typing in an input and the shortcut has NO modifiers
     if (isInput && !e.ctrlKey && !e.altKey) {
@@ -1105,7 +1109,7 @@
               bind:this={bookFormRef}
               bind:isDirty={isFormDirty}
               isSaving={isSubmitting}
-              initialData={activePanel === 'editBook' ? editingBook : null}
+              initialData={activePanel === 'editBook' ? ($bookStore.find(b => b.id === editingBookId) || null) : null}
               autoOpenScanner={activePanel === 'addBook' && autoOpenScannerOnAdd}
               onCancel={() => { autoOpenScannerOnAdd = false; void handleFormCancel(); }}
               onSubmit={handleFormSubmit}
@@ -1461,6 +1465,7 @@
 
   .center-stage {
     flex: 1;
+    min-width: 0;
     background-color: var(--bg-color);
     display: flex;
     flex-direction: column;
@@ -1619,6 +1624,7 @@
   }
 
   .side-panel {
+    flex-shrink: 0;
     background-color: var(--panel-bg);
     border-left: 1px solid var(--border-color);
     transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1);

@@ -106,7 +106,7 @@ input[type="checkbox"], input[type="radio"] {
         height: 6px;
     }
 
-    .modal-container, .modal-content {
+    .modal-container:not(.compact-modal), .modal-content:not(.compact-modal) {
         width: 100% !important;
         height: 100% !important;
         max-width: 100% !important;
@@ -119,7 +119,8 @@ input[type="checkbox"], input[type="radio"] {
         background-color: var(--panel-bg);
     }
     
-    .modal-header {
+    .modal-container:not(.compact-modal) .modal-header,
+    .modal-content:not(.compact-modal) .modal-header {
         position: sticky;
         top: 0;
         z-index: 10;
@@ -127,14 +128,16 @@ input[type="checkbox"], input[type="radio"] {
         background-color: var(--panel-bg);
     }
     
-    .modal-body {
+    .modal-container:not(.compact-modal) .modal-body,
+    .modal-content:not(.compact-modal) .modal-body {
         flex: 1;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         padding-bottom: 24px;
     }
     
-    .modal-footer {
+    .modal-container:not(.compact-modal) .modal-footer,
+    .modal-content:not(.compact-modal) .modal-footer {
         position: sticky;
         bottom: 0;
         z-index: 10;
