@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import { X } from 'lucide-svelte';
+    import { t } from '#lib/i18n';
 
     import AutocompleteDropdown from './AutocompleteDropdown.svelte';
 
@@ -12,15 +14,46 @@
     let inputElement: HTMLInputElement;
     let isAutocompleteOpen = false;
     let autocompleteComponent: AutocompleteDropdown;
+    let blurTimer: ReturnType<typeof setTimeout>;
+
+    function normalizeChipKey(val: string): string {
+        return val
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    }
+
+    function commitInputValue(): boolean {
+        const trimmed = inputValue.trim();
+        if (!trimmed) return false;
+        const targetKey = normalizeChipKey(trimmed);
+        if (!values.some((v) => normalizeChipKey(v) === targetKey)) {
+            values = [...values, trimmed];
+        }
+        inputValue = '';
+        return true;
+    }
+
+    onDestroy(() => {
+        clearTimeout(blurTimer);
+    });
 
     function handleKeydown(event: KeyboardEvent) {
-        if (isAutocompleteOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Escape')) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (isAutocompleteOpen) {
+                isAutocompleteOpen = false;
+            } else {
+                inputElement.blur();
+            }
+            return;
+        }
+
+        if (isAutocompleteOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             if (autocompleteComponent) {
                 autocompleteComponent.handleKeydown(event);
-            }
-            if (event.key === 'Escape') {
-                isAutocompleteOpen = false;
-                event.stopPropagation();
             }
             return;
         }
@@ -31,10 +64,18 @@
                 if (handled) return;
             }
             event.preventDefault();
-            const trimmed = inputValue.trim();
-            if (trimmed && !values.includes(trimmed)) {
-                values = [...values, trimmed];
-                inputValue = '';
+            event.stopPropagation();
+            if (inputValue.trim() !== '') {
+                commitInputValue();
+                isAutocompleteOpen = false;
+            } else {
+                isAutocompleteOpen = false;
+                inputElement.blur();
+            }
+        } else if (event.key === 'Tab') {
+            if (inputValue.trim() !== '') {
+                commitInputValue();
+                isAutocompleteOpen = false;
             }
         } else if (event.key === 'Backspace' && inputValue === '' && values.length > 0) {
             values = values.slice(0, -1);
@@ -52,8 +93,6 @@
         }
     }
 
-    let blurTimer: ReturnType<typeof setTimeout>;
-
     function handleFocus() {
         clearTimeout(blurTimer);
         if (autocompleteField) {
@@ -61,34 +100,48 @@
         }
     }
 
-    function handleBlur(e: FocusEvent) {
-        // Delay closing so that click events on the dropdown can fire
-        blurTimer = setTimeout(() => {
-            isAutocompleteOpen = false;
-        }, 150);
+    function handleBlur(event: FocusEvent) {
+        const related = event.relatedTarget as HTMLElement | null;
+        if (related?.closest('.autocomplete-dropdown')) {
+            // Delay closing so selection clicks inside the dropdown can fire
+            blurTimer = setTimeout(() => {
+                isAutocompleteOpen = false;
+            }, 150);
+            return;
+        }
+        clearTimeout(blurTimer);
+        commitInputValue();
+        isAutocompleteOpen = false;
     }
 
     function handleSelect(event: CustomEvent<string>) {
         const selected = event.detail.trim();
-        if (selected && !values.includes(selected)) {
-            values = [...values, selected];
-            inputValue = '';
+        if (selected) {
+            const targetKey = normalizeChipKey(selected);
+            if (!values.some((v) => normalizeChipKey(v) === targetKey)) {
+                values = [...values, selected];
+            }
         }
+        inputValue = '';
+        isAutocompleteOpen = false;
         inputElement.focus();
     }
 </script>
 
 <div
         class="chip-input-container"
-        role="button"
-        tabindex="0"
+        role="presentation"
         on:click={() => inputElement.focus()}
-        on:keydown={(e) => e.key === 'Enter' && inputElement.focus()}
 >
     {#each values as val, index}
         <div class="chip">
             <span class="chip-text">{val}</span>
-            <button type="button" class="chip-remove" on:click|stopPropagation={() => removeValue(index)}>
+            <button
+                type="button"
+                class="chip-remove"
+                aria-label={`${$t.common.delete} ${val}`}
+                on:click|stopPropagation={() => removeValue(index)}
+            >
                 <X size={12} strokeWidth={2.5} />
             </button>
         </div>
@@ -99,6 +152,12 @@
             type="text"
             bind:value={inputValue}
             on:keydown={handleKeydown}
+            on:keypress={(e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            }}
             on:input={handleInput}
             on:focus={handleFocus}
             on:blur={handleBlur}
@@ -111,6 +170,7 @@
             bind:this={autocompleteComponent}
             field={autocompleteField}
             query={inputValue}
+            excludeValues={values}
             bind:isOpen={isAutocompleteOpen}
             on:select={handleSelect}
         />

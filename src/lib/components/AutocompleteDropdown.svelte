@@ -1,29 +1,60 @@
 <script lang="ts">
-    import { createEventDispatcher, onMount } from 'svelte';
+    import { createEventDispatcher, onDestroy } from 'svelte';
     import { apiClient } from '../api/client';
     import { autocompleteLimit } from '../stores/preferences';
     
     export let field: string;
-    export let query: string = '';
+    export let query: string | null | undefined = '';
     export let isOpen: boolean = false;
+    export let excludeValues: string[] = [];
     
     const dispatch = createEventDispatcher<{ select: string }>();
     
+    let rawSuggestions: string[] = [];
     let suggestions: string[] = [];
     let loading = false;
     let selectedIndex = -1;
     let debounceTimer: ReturnType<typeof setTimeout>;
+
+    function normalizeCompare(val: string): string {
+        return val
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    }
+
+    $: safeQuery = typeof query === 'string' ? query : '';
+    $: excludedKeys = new Set(excludeValues.map(normalizeCompare));
+    $: {
+        const queryKey = normalizeCompare(safeQuery);
+        suggestions = rawSuggestions.filter((item) => {
+            const itemKey = normalizeCompare(item);
+            if (!itemKey) return false;
+            if (queryKey && itemKey === queryKey) return false;
+            if (excludedKeys.has(itemKey)) return false;
+            return true;
+        });
+        if (selectedIndex >= suggestions.length) {
+            selectedIndex = -1;
+        }
+    }
     
     $: if (isOpen) {
-        fetchSuggestions(query);
+        fetchSuggestions(safeQuery);
     } else {
-        suggestions = [];
+        clearTimeout(debounceTimer);
+        rawSuggestions = [];
         selectedIndex = -1;
     }
+
+    onDestroy(() => {
+        clearTimeout(debounceTimer);
+    });
     
     function fetchSuggestions(q: string) {
         if ($autocompleteLimit <= 0) {
-            suggestions = [];
+            rawSuggestions = [];
             return;
         }
         
@@ -33,7 +64,7 @@
             loading = true;
             try {
                 const results = await apiClient.getAutocomplete(field, q, $autocompleteLimit);
-                suggestions = results.filter(r => r.toLowerCase() !== q.toLowerCase());
+                rawSuggestions = results;
                 selectedIndex = -1;
             } catch (e) {
                 console.error('Error fetching autocomplete:', e);
