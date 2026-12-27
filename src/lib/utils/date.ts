@@ -1,14 +1,22 @@
-export function formatDate(dateString: string | undefined | null, format: string, locale: string = 'en', fieldName?: string): string {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
+export function formatDate(dateString: string | number | undefined | null, format: string, locale: string = 'en', fieldName?: string): string {
+    if (dateString === undefined || dateString === null || dateString === '') return '';
+    const raw = String(dateString).trim();
+    if (!raw) return '';
+
+    if ((fieldName === 'publish_date' || fieldName === 'original_publish_date') && /^\d{4}$/.test(raw)) {
+        return raw;
+    }
+
+    const normalized = /^\d{4}$/.test(raw) ? `${raw}-01-01` : raw;
+    const date = new Date(normalized);
+    if (isNaN(date.getTime())) return raw;
 
     const pad = (n: number) => n.toString().padStart(2, '0');
     
     // Pure dates from DB arrive as 'YYYY-MM-DD' (no 'T', length 10).
     // The Date constructor parses these as midnight UTC.
     // To prevent local timezone shifting the date to the previous day, we must use getUTC* methods.
-    const isPureDate = !dateString.includes('T');
+    const isPureDate = !normalized.includes('T');
 
 
     const yearRaw = isPureDate ? date.getUTCFullYear() : date.getFullYear();

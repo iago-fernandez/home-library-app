@@ -1,6 +1,7 @@
 import { writable, get, derived } from 'svelte/store';
 import type { Book, CreateBookPayload } from '../types/book';
 import { apiClient } from '../api/client';
+import { sanitizeBookPayload } from '../api/sanitizer';
 import { libraryStore } from './library';
 import { savedSortBy, savedSortOrder } from './preferences';
 
@@ -357,7 +358,8 @@ function createBookStore() {
 
         addBook: async (payload: CreateBookPayload): Promise<Book> => {
             const tempId = crypto.randomUUID();
-            const optimisticBook: Book = { ...payload, id: tempId } as Book;
+            const safePayload = sanitizeBookPayload(payload);
+            const optimisticBook: Book = { ...payload, ...safePayload, id: tempId } as Book;
             rawBooks.update(books => [optimisticBook, ...books]);
 
             try {
@@ -373,12 +375,14 @@ function createBookStore() {
 
         updateBook: async (id: string, payload: CreateBookPayload) => {
             let previousBook: Book | undefined;
+            const safePayload = sanitizeBookPayload(payload);
+            const coverClear = payload.cover_url === '' ? { cover_url: '' } : {};
             rawBooks.update(books => {
                 const index = books.findIndex(b => b.id === id);
                 if (index !== -1) {
                     previousBook = books[index];
                     const updated = [...books];
-                    updated[index] = { ...previousBook, ...payload };
+                    updated[index] = { ...previousBook, ...payload, ...safePayload, ...coverClear };
                     return updated;
                 }
                 return books;
