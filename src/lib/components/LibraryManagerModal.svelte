@@ -435,6 +435,7 @@
 
     function handleKeydown(e: KeyboardEvent) {
         if (!isOpen || showDeleteLibConfirm || $dialogStore.isOpen) return;
+        if (typeof document !== 'undefined' && document.querySelector('.select-dropdown')) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();

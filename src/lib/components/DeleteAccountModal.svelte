@@ -19,6 +19,8 @@
 
     function handleKeydown(e: KeyboardEvent) {
         if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
             handleCancel();
         }
     }
@@ -30,16 +32,16 @@
     });
 </script>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown|capture={handleKeydown} />
 
-<div class="modal-backdrop" role="presentation" on:click={handleCancel}>
-    <div class="modal-container" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+<div class="modal-backdrop" role="presentation" on:click|self={handleCancel}>
+    <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-header">
             <div class="icon-wrapper">
                 <AlertTriangle size={24} />
             </div>
             <h2>{$t.settings?.dangerZone || 'Danger Zone'}</h2>
-            <button class="btn-close" on:click={handleCancel}><X size={20} /></button>
+            <button type="button" class="btn-close" on:click={handleCancel} aria-label={$t.common.close}><X size={20} /></button>
         </div>
         
         <div class="modal-body">
@@ -50,6 +52,7 @@
                 bind:value={password} 
                 class="password-input" 
                 placeholder={$t.form.passwordPlaceholder}
+                autocomplete="current-password"
                 on:keydown={(e) => e.key === 'Enter' && handleConfirm()}
             />
             {#if error}
@@ -58,10 +61,10 @@
         </div>
         
         <div class="modal-footer">
-            <button class="btn-cancel" on:click={handleCancel}>
+            <button type="button" class="btn-cancel" on:click={handleCancel}>
                 {$t.common.cancel}
             </button>
-            <button class="btn-confirm danger" on:click={handleConfirm}>
+            <button type="button" class="btn-confirm danger" on:click={handleConfirm}>
                 {$t.common.confirm}
             </button>
         </div>
@@ -75,24 +78,28 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.4);
+        background-color: rgba(15, 23, 42, 0.48);
         backdrop-filter: blur(4px);
         display: flex;
         justify-content: center;
         align-items: center;
+        padding: 16px;
+        box-sizing: border-box;
         z-index: 10000;
-        animation: fadeIn 0.2s ease-out;
+        animation: backdropIn 0.15s ease-out;
     }
 
-    .modal-container {
+    .modal-container.compact-modal {
         background-color: var(--panel-bg, #ffffff);
+        opacity: 1;
         border: 1px solid var(--border-color, #e2e8f0);
         border-radius: 12px;
         box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         width: 100%;
         max-width: 400px;
+        height: auto;
         overflow: hidden;
-        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
         display: flex;
         flex-direction: column;
     }
@@ -224,13 +231,13 @@
         background-color: #dc2626;
     }
 
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
+    @keyframes backdropIn {
+        from { background-color: rgba(15, 23, 42, 0); }
+        to { background-color: rgba(15, 23, 42, 0.48); }
     }
 
     @keyframes slideUp {
-        from { opacity: 0; transform: translateY(20px) scale(0.95); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
+        from { transform: translateY(8px) scale(0.98); }
+        to { transform: translateY(0) scale(1); }
     }
 </style>

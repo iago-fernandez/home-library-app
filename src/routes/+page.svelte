@@ -391,7 +391,7 @@
 
   function handleGlobalKeydown(e: KeyboardEvent) {
     if ($dialogStore.isOpen) return;
-    if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop'))) {
+    if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop') || document.querySelector('.modal-overlay'))) {
         return;
     }
     if (typeof document !== 'undefined' && document.activeElement?.classList.contains('shortcut-btn')) {
@@ -417,7 +417,6 @@
     if (isInput && !e.ctrlKey && !e.altKey) {
         if (e.key === 'Escape') {
             if (openMenu) { closeMenus(); return; }
-            if (showExportModal || showSettingsModal) { showExportModal = false; showSettingsModal = false; return; }
             return; // Allow the input itself to handle Escape (like closing an autocomplete dropdown)
         } else {
             return;
@@ -474,7 +473,6 @@
       $zoomLevel = 100;
     } else if (e.key === 'Escape') {
         if (openMenu || mobileNavOpen) { closeMenus(); return; }
-        if (showExportModal || showSettingsModal) { showExportModal = false; showSettingsModal = false; return; }
         if ($localSearchActive) { bookStore.toggleLocalSearch(); return; }
         if (activePanel !== 'actions') { void handleFormCancel(); return; }
         if ($selectedIds.length > 0) { bookStore.clearSelection(); return; }

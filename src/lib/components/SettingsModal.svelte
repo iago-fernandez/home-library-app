@@ -1,13 +1,12 @@
 <script lang="ts">
-    import { t, locale, setLocale } from '#lib/i18n';
+    import { t, locale } from '#lib/i18n';
     import { apiClient } from '#lib/api/client';
     import { authStore } from '#lib/stores/auth';
     import { dialogStore } from '#lib/stores/dialog';
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders, autofillGroups, availableAutofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
-    import { X, User, Sliders, Layout, Monitor, Keyboard, RotateCcw } from 'lucide-svelte';
-    import { onMount } from 'svelte';
+    import { X, User, Sliders, Layout, Keyboard, RotateCcw } from 'lucide-svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';
 
     export let onClose: () => void;
@@ -25,7 +24,6 @@
     let capturingKey: string | null = null;
 
     let showDeleteConfirm = false;
-    let deletePassword = '';
     let deleteError = '';
 
     $: if ($authStore.user) {
@@ -132,13 +130,24 @@
         autofillGroups.reset();
         autofillReviewAlways.reset();
     }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key !== 'Escape') return;
+        if (showDeleteConfirm || $dialogStore.isOpen || capturingKey !== null) return;
+        if (typeof document !== 'undefined' && document.querySelector('.select-dropdown')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+    }
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 <div class="modal-overlay" role="presentation" on:mousedown|self={onClose}>
-    <div class="modal-container">
+    <div class="modal-container" role="dialog" aria-modal="true" tabindex="-1">
         <header class="modal-header">
             <h2>{$t.settings.title}</h2>
-            <button class="close-btn" on:click={onClose}>
+            <button type="button" class="close-btn" on:click={onClose} aria-label={$t.common.close}>
                 <X size={20} />
             </button>
         </header>

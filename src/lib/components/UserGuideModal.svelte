@@ -16,13 +16,23 @@
         { id: 'shortcuts', icon: Keyboard },
         { id: 'limitations', icon: AlertTriangle }
     ] as const;
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+        }
+    }
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 <div class="modal-overlay" role="presentation" on:mousedown|self={onClose}>
-    <div class="modal-container user-guide-modal">
+    <div class="modal-container user-guide-modal" role="dialog" aria-modal="true" tabindex="-1">
         <header class="modal-header">
             <h2>{$t.userGuide.title}</h2>
-            <button class="close-btn" on:click={onClose}>
+            <button type="button" class="close-btn" on:click={onClose} aria-label={$t.common.close}>
                 <X size={20} />
             </button>
         </header>
