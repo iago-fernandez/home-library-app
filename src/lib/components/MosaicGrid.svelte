@@ -22,7 +22,7 @@
     const sortConfig = bookStore.sortConfig;
     const orderConfig = bookStore.orderConfig;
 
-    $: sortOptions = [{ value: 'none', label: $t.grid.defaultSort || '-' }, ...availableColumns.filter(col => $activeMosaicAttributes.includes(col.id)).map(col => ({ value: col.id, label: ($t.grid as Record<string, string>)['col_' + col.id] || col.label }))];
+    $: sortOptions = [{ value: 'none', label: $t.grid.defaultSort }, ...availableColumns.filter(col => $activeMosaicAttributes.includes(col.id)).map(col => ({ value: col.id, label: ($t.grid as Record<string, string>)['col_' + col.id] || col.label }))];
     let currentSort = 'none';
     let currentOrder: 'asc' | 'desc' = 'asc';
 
@@ -354,7 +354,7 @@ $: searchColumns = [
     
     <div class="mosaic-header-container">
         <div class="sort-controls">
-            <span class="sort-label">{$t.grid.sortBy || 'Sort by'}:</span>
+            <span class="sort-label">{$t.grid.sortBy}:</span>
             <div class="sort-select-wrapper">
                 <DropdownSelect
                     options={sortOptions}
@@ -362,7 +362,7 @@ $: searchColumns = [
                     on:change={(e) => bookStore.applySort(e.detail.value === 'none' ? undefined : e.detail.value, currentOrder)}
                 />
             </div>
-            <button class="icon-btn-small" on:click={toggleSortOrder} title={$t.grid.sortOrder || 'Toggle Order'}>
+            <button class="icon-btn-small" on:click={toggleSortOrder} title={$t.grid.sortOrder}>
                 {#if currentOrder === 'asc'}
                     <ArrowDownAZ size={16} />
                 {:else}

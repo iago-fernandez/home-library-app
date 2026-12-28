@@ -40,12 +40,12 @@
             <div class="icon-wrapper">
                 <AlertTriangle size={24} />
             </div>
-            <h2>{$t.settings?.dangerZone || 'Danger Zone'}</h2>
+            <h2>{$t.settings.dangerZone}</h2>
             <button type="button" class="btn-close" on:click={handleCancel} aria-label={$t.common.close}><X size={20} /></button>
         </div>
         
         <div class="modal-body">
-            <p>{$t.settings?.confirmDeleteAccount || 'Please enter your password to confirm account deletion.'}</p>
+            <p>{$t.settings.confirmDeleteAccount}</p>
             <input 
                 type="password" 
                 bind:this={inputRef}

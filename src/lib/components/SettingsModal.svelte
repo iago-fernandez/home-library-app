@@ -164,7 +164,7 @@
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-lang')}>{$t.settings.languageSelect}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-theme')}>{$t.settings.theme}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-zoom')}>{$t.settings.zoomLevel}</button>
-                            <button class="nav-sub-item" on:click={() => scrollToSection('sec-dateformat')}>{$t.settings.dateFormat || 'Date Format'}</button>
+                            <button class="nav-sub-item" on:click={() => scrollToSection('sec-dateformat')}>{$t.settings.dateFormat}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-autocomplete')}>{$t.settings.autocompleteSuggestions}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-metadata-sources')}>{$t.settings.metadataSources}</button>
                             <button class="nav-sub-item" on:click={() => scrollToSection('sec-autofill')}>{$t.settings.autofillSettings}</button>
@@ -194,34 +194,34 @@
                         <h3>{$t.settings.accountTab}</h3>
                         {#if $authStore.user}
                             <div class="form-group" style="margin-top: 24px;">
-                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.changeUsername || 'Change Username'}</div>
+                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.changeUsername}</div>
                                 <input type="text" bind:value={accountUsername} class="account-input" autocomplete="username" />
                             </div>
                             <div class="form-group" style="margin-top: 24px;">
-                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.updatePassword || 'New Password'}</div>
+                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.updatePassword}</div>
                                 <input type="password" bind:value={accountPassword} placeholder="..." class="account-input" autocomplete="new-password" />
                             </div>
                             <div class="form-group" style="margin-top: 16px;">
-                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.confirmPassword || 'Confirm Password'}</div>
+                                <div class="setting-label" style="margin-bottom: 8px;">{$t.settings.confirmPassword}</div>
                                 <input type="password" bind:value={confirmPassword} placeholder="..." class="account-input" autocomplete="new-password" />
                             </div>
                             {#if accountError}
                                 <p class="error-msg">{accountError}</p>
                             {/if}
                             {#if accountSuccess}
-                                <p class="status-msg">{$t.settings.accountUpdated || 'Profile updated successfully'}</p>
+                                <p class="status-msg">{$t.settings.accountUpdated}</p>
                             {/if}
                             <div class="account-actions" style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
                                 <button class="btn-primary" on:click={handleUpdateProfile}>{$t.common.save}</button>
                             </div>
 
                             <div class="group-header" style="margin-top: 48px; margin-bottom: 12px;">
-                                <h3 class="section-title">{$t.settings.dangerZone || 'Danger Zone'}</h3>
+                                <h3 class="section-title">{$t.settings.dangerZone}</h3>
                             </div>
                             <div class="form-group danger-zone">
-                                <p class="warning-text">{$t.settings.deleteAccountDesc || 'This action is permanent and cannot be undone.'}</p>
+                                <p class="warning-text">{$t.settings.deleteAccountDesc}</p>
                                 <button class="btn-delete" on:click={handleDeleteAccount}>
-                                    {$t.settings.deleteAccountBtn || 'Delete Account'}
+                                    {$t.settings.deleteAccountBtn}
                                 </button>
                             </div>
                             
@@ -293,19 +293,19 @@
 
                             <div id="sec-dateformat" class="setting-group" style="padding-bottom: 1rem;">
                                 <div class="form-group">
-                                    <h3 class="section-title" style="margin-bottom: 12px;">{$t.settings.dateFormat || 'Date Format'}</h3>
+                                    <h3 class="section-title" style="margin-bottom: 12px;">{$t.settings.dateFormat}</h3>
                                     <DropdownSelect
                                         id="set-dateformat"
                                         customClass="settings-select dateformat-select"
                                         value={$activeDateFormat}
                                         on:change={(e) => activeDateFormat.set(e.detail.value)}
                                         options={[
-                                            { value: 'dd/mm/yyyy hh:mm:ss', label: $t.settings.dateFormats?.dd_mm_yyyy_hh_mm_ss || 'DD/MM/YYYY HH:MM:SS' },
-                                            { value: 'dd/mm/yyyy', label: $t.settings.dateFormats?.dd_mm_yyyy || 'DD/MM/YYYY' },
-                                            { value: 'mm/dd/yyyy hh:mm:ss', label: $t.settings.dateFormats?.mm_dd_yyyy_hh_mm_ss || 'MM/DD/YYYY HH:MM:SS' },
-                                            { value: 'mm/dd/yyyy', label: $t.settings.dateFormats?.mm_dd_yyyy || 'MM/DD/YYYY' },
-                                            { value: 'yyyy-mm-dd hh:mm:ss', label: $t.settings.dateFormats?.yyyy_mm_dd_hh_mm_ss || 'YYYY-MM-DD HH:MM:SS' },
-                                            { value: 'yyyy-mm-dd', label: $t.settings.dateFormats?.yyyy_mm_dd || 'YYYY-MM-DD' }
+                                            { value: 'dd/mm/yyyy hh:mm:ss', label: $t.settings.dateFormats.dd_mm_yyyy_hh_mm_ss },
+                                            { value: 'dd/mm/yyyy', label: $t.settings.dateFormats.dd_mm_yyyy },
+                                            { value: 'mm/dd/yyyy hh:mm:ss', label: $t.settings.dateFormats.mm_dd_yyyy_hh_mm_ss },
+                                            { value: 'mm/dd/yyyy', label: $t.settings.dateFormats.mm_dd_yyyy },
+                                            { value: 'yyyy-mm-dd hh:mm:ss', label: $t.settings.dateFormats.yyyy_mm_dd_hh_mm_ss },
+                                            { value: 'yyyy-mm-dd', label: $t.settings.dateFormats.yyyy_mm_dd }
                                         ]}
                                     />
                                     {#if $t.settings.dateFormatHint && $activeDateFormat.includes('hh:mm:ss')}

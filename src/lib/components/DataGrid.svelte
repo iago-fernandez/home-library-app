@@ -293,7 +293,7 @@
     $: virtualItems = $virtualizer.getVirtualItems();
 
     $: mobileSortOptions = [
-        { value: 'none', label: $t.grid.defaultSort || '-' },
+        { value: 'none', label: $t.grid.defaultSort },
         ...$activeColumns.map(id => {
             const colDef = availableColumns.find(c => c.id === id);
             return {
@@ -567,7 +567,7 @@
     {:else}
         <div class="mobile-list-header">
             <div class="mobile-sort-controls">
-                <span class="mobile-sort-label">{$t.grid.sortBy || 'Sort by'}:</span>
+                <span class="mobile-sort-label">{$t.grid.sortBy}:</span>
                 <div class="mobile-sort-select">
                     <DropdownSelect
                         options={mobileSortOptions}
@@ -579,8 +579,8 @@
                     type="button"
                     class="icon-btn-small"
                     on:click={toggleMobileSortOrder}
-                    title={$t.grid.sortOrder || 'Toggle Order'}
-                    aria-label={$t.grid.sortOrder || 'Toggle Order'}
+                    title={$t.grid.sortOrder}
+                    aria-label={$t.grid.sortOrder}
                 >
                     {#if mobileSortOrder === 'asc'}
                         <ArrowDownAZ size={16} />

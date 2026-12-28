@@ -88,7 +88,7 @@
             const now = new Date();
             const pad = (n: number) => n.toString().padStart(2, '0');
             const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
-            const prefix = $t.exportManager?.filenamePrefix || 'export';
+            const prefix = $t.exportManager.filenamePrefix;
             const filename = `${prefix}-${dateStr}`;
 
             await apiClient.exportData(selectedFormat, payload, filename);
@@ -180,7 +180,7 @@
                              on:dragover={handleDragOver}
                              on:drop={(e) => handleDrop(e, index)}
                              class:dragging={draggedIndex === index}>
-                            <div class="drag-handle" title={$t.grid?.dragToReorder || 'Drag to reorder'}>
+                            <div class="drag-handle" title={$t.grid.dragToReorder}>
                                 <GripVertical size={16} />
                                 {getColumnLabel(colId, $t)}
                             </div>
