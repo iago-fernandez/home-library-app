@@ -72,8 +72,13 @@
                 loadAvailableUsers();
             }
         }
+        void libraryStore.fetchLibraries();
     } else if (!isOpen && wasOpen) {
         wasOpen = false;
+    }
+
+    $: if (isOpen) {
+        localLibraries = [...$libraryStore.libraries];
     }
 
     $: ownedLibraries = localLibraries.filter(l => l.role === 'owner');
@@ -427,14 +432,26 @@
         isOpen = false;
         dispatch('close');
     }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (!isOpen || showDeleteLibConfirm || $dialogStore.isOpen) return;
+        if (typeof document !== 'undefined' && document.querySelector('.select-dropdown')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+        }
+    }
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 {#if isOpen}
-    <div class="modal-backdrop" on:click|self={close} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && close()}>
-        <div class="modal-content">
+    <div class="modal-backdrop" role="presentation" on:click|self={close}>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <header class="modal-header">
                 <h2>{$t.libraryManager.title}</h2>
-                <button class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
+                <button type="button" class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
             </header>
 
             <div class="modal-body">

@@ -87,17 +87,27 @@
         dispatch('close');
     }
 
+    function handleKeydown(e: KeyboardEvent) {
+        if (isOpen && e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+        }
+    }
+
     onDestroy(() => {
         stopScanner();
     });
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 {#if isOpen}
-    <div class="modal-backdrop" role="button" tabindex="0" on:click|self={close} on:keydown={(e) => e.key === 'Enter' && close()}>
-        <div class="modal-content">
+    <div class="modal-backdrop" role="presentation" on:click|self={close}>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <div class="modal-header">
                 <h3>{$t.form.scanBarcode}</h3>
-                <button type="button" class="close-btn" on:click={close}>
+                <button type="button" class="close-btn" on:click={close} aria-label={$t.common.close}>
                     <X size={20} />
                 </button>
             </div>
@@ -125,12 +135,12 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.7);
+        background-color: rgba(15, 23, 42, 0.55);
         display: flex;
         align-items: center;
         justify-content: center;
         z-index: 2000;
-        animation: fadeIn 0.2s ease-out;
+        animation: backdropIn 0.15s ease-out;
     }
 
     .modal-content {
@@ -142,7 +152,7 @@
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-        animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
         overflow: hidden;
     }
 
@@ -228,14 +238,14 @@
         background-color: var(--bg-color);
     }
 
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
+    @keyframes backdropIn {
+        from { background-color: rgba(15, 23, 42, 0); }
+        to { background-color: rgba(15, 23, 42, 0.55); }
     }
 
     @keyframes slideUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
+        from { transform: translateY(8px); }
+        to { transform: translateY(0); }
     }
 
     /* Clean up html5-qrcode injected styles */

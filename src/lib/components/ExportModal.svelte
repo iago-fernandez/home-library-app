@@ -27,13 +27,12 @@
 
     $: isPdfLimitExceeded = selectedFormat === 'pdf' && columnsToExport.length > 7;
 
-    function moveColumn(index: number, direction: number) {
-        const newIndex = index + direction;
-        if (newIndex < 0 || newIndex >= columnsToExport.length) return;
-        const temp = columnsToExport[index];
-        columnsToExport[index] = columnsToExport[newIndex];
-        columnsToExport[newIndex] = temp;
-        columnsToExport = [...columnsToExport];
+    function handleKeydown(e: KeyboardEvent) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            dispatch('close');
+        }
     }
 
     function toggleColumn(colId: string) {
@@ -89,7 +88,7 @@
             const now = new Date();
             const pad = (n: number) => n.toString().padStart(2, '0');
             const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
-            const prefix = $t.exportManager?.filenamePrefix || 'export';
+            const prefix = $t.exportManager.filenamePrefix;
             const filename = `${prefix}-${dateStr}`;
 
             await apiClient.exportData(selectedFormat, payload, filename);
@@ -131,11 +130,13 @@
     }
 </script>
 
-<div class="modal-backdrop" on:click={() => dispatch('close')} role="presentation">
-    <div class="modal-content" on:click|stopPropagation role="presentation">
+<svelte:window on:keydown|capture={handleKeydown} />
+
+<div class="modal-backdrop" on:click|self={() => dispatch('close')} role="presentation">
+    <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-header">
             <h2>{$t.exportManager.title}</h2>
-            <button class="icon-btn" on:click={() => dispatch('close')}><X size={20} /></button>
+            <button type="button" class="icon-btn" on:click={() => dispatch('close')} aria-label={$t.common.close}><X size={20} /></button>
         </div>
 
         <div class="modal-body">
@@ -143,9 +144,9 @@
                 <div class="export-cfg-box">
                     <h3>{$t.exportManager.format}</h3>
                     <div class="export-btn-group">
-                        <button class="toggle-btn" class:active={selectedFormat === 'csv'} on:click={() => selectedFormat = 'csv'}>CSV</button>
-                        <button class="toggle-btn" class:active={selectedFormat === 'xml'} on:click={() => selectedFormat = 'xml'}>XML</button>
-                        <button class="toggle-btn" class:active={selectedFormat === 'pdf'} on:click={() => selectedFormat = 'pdf'}>PDF</button>
+                        <button type="button" class="toggle-btn" class:active={selectedFormat === 'csv'} on:click={() => selectedFormat = 'csv'}>CSV</button>
+                        <button type="button" class="toggle-btn" class:active={selectedFormat === 'xml'} on:click={() => selectedFormat = 'xml'}>XML</button>
+                        <button type="button" class="toggle-btn" class:active={selectedFormat === 'pdf'} on:click={() => selectedFormat = 'pdf'}>PDF</button>
                     </div>
 
                     {#if selectedFormat === 'pdf'}
@@ -159,8 +160,8 @@
                 <div class="export-cfg-box">
                     <h3>{$t.exportManager.scope}</h3>
                     <div class="export-btn-group">
-                        <button class="toggle-btn" class:active={exportScope === 'view'} on:click={() => exportScope = 'view'}>{$t.exportManager.currentView}</button>
-                        <button class="toggle-btn" class:active={exportScope === 'selected'} disabled={$selectedIds.length === 0} on:click={() => exportScope = 'selected'}>
+                        <button type="button" class="toggle-btn" class:active={exportScope === 'view'} on:click={() => exportScope = 'view'}>{$t.exportManager.currentView}</button>
+                        <button type="button" class="toggle-btn" class:active={exportScope === 'selected'} disabled={$selectedIds.length === 0} on:click={() => exportScope = 'selected'}>
                             {$t.exportManager.selectedScope} ({$selectedIds.length})
                         </button>
                     </div>
@@ -179,11 +180,11 @@
                              on:dragover={handleDragOver}
                              on:drop={(e) => handleDrop(e, index)}
                              class:dragging={draggedIndex === index}>
-                            <div class="drag-handle" title={$t.grid?.dragToReorder || 'Drag to reorder'}>
+                            <div class="drag-handle" title={$t.grid.dragToReorder}>
                                 <GripVertical size={16} />
                                 {getColumnLabel(colId, $t)}
                             </div>
-                            <button class="icon-btn-small remove" on:click={() => toggleColumn(colId)}><X size={14} /></button>
+                            <button type="button" class="icon-btn-small remove" on:click={() => toggleColumn(colId)}><X size={14} /></button>
                         </div>
                     {/each}
                 </div>
@@ -191,7 +192,7 @@
                 <h3>{$t.exportManager.availableColumns}</h3>
                 <div class="available-columns">
                     {#each availableColumnsFiltered.filter(c => !columnsToExport.includes(c.id)) as col}
-                        <button class="chip-btn" on:click={() => toggleColumn(col.id)}>+ {getColumnLabel(col.id, $t)}</button>
+                        <button type="button" class="chip-btn" on:click={() => toggleColumn(col.id)}>+ {getColumnLabel(col.id, $t)}</button>
                     {/each}
                 </div>
             </div>
@@ -222,8 +223,8 @@
         </div>
 
         <div class="modal-footer">
-            <button class="btn-secondary" on:click={() => dispatch('close')}>{$t.common.cancel}</button>
-            <button class="btn-primary" on:click={executeExport} disabled={isExporting || columnsToExport.length === 0}>
+            <button type="button" class="btn-secondary" on:click={() => dispatch('close')}>{$t.common.cancel}</button>
+            <button type="button" class="btn-primary" on:click={executeExport} disabled={isExporting || columnsToExport.length === 0}>
                 {isExporting ? $t.exportManager.exportingState : $t.exportManager.exportAction}
             </button>
         </div>
@@ -290,7 +291,7 @@
         overflow-y: auto;
         padding: 24px;
         display: grid;
-        grid-template-columns: 300px 1fr;
+        grid-template-columns: 300px minmax(0, 1fr);
         gap: 24px;
     }
 
@@ -298,8 +299,14 @@
         display: flex;
         flex-direction: column;
         gap: 24px;
+        min-width: 0;
         max-width: 100%;
         box-sizing: border-box;
+    }
+
+    .export-cols-wrapper {
+        min-width: 0;
+        max-width: 100%;
     }
 
     .export-cfg-box h3, .export-cols-wrapper h3, .preview-section h3 {
@@ -458,12 +465,15 @@
 
     .preview-section {
         grid-column: 1 / -1;
+        min-width: 0;
+        max-width: 100%;
         margin-top: 12px;
         border-top: 1px solid var(--border-color);
         padding-top: 24px;
     }
 
     .table-container {
+        max-width: 100%;
         overflow-x: auto;
         border: 1px solid var(--border-color);
         border-radius: 4px;
@@ -532,8 +542,12 @@
     }
 
     @media (max-width: 768px) {
+        .modal-header {
+            padding: 14px 16px;
+        }
+
         .modal-body {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             height: auto;
             padding: 16px;
             gap: 0;

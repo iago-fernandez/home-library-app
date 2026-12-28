@@ -58,6 +58,8 @@
         }
 
         if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
             isOpen = false;
         } else if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -92,9 +94,17 @@
         }
     }
 
+    function handleWindowKeydown(event: KeyboardEvent) {
+        if (isOpen && event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            isOpen = false;
+        }
+    }
+
 </script>
 
-<svelte:window on:click={handleWindowClick}  />
+<svelte:window on:click={handleWindowClick} on:keydown|capture={handleWindowKeydown} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="custom-select {customClass}" bind:this={selectElement} {id} on:keydown={handleKeydown}>

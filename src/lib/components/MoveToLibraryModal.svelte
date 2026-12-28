@@ -11,8 +11,28 @@
 
     const dispatch = createEventDispatcher();
     let targetLibraryId = '';
+    let snapshotBookIds: string[] = [];
+    let wasOpen = false;
     let isSubmitting = false;
     let errorMessage = '';
+
+    $: if (isOpen && !wasOpen) {
+        wasOpen = true;
+        snapshotBookIds = [...selectedBookIds];
+        targetLibraryId = '';
+        errorMessage = '';
+    } else if (!isOpen && wasOpen) {
+        wasOpen = false;
+    }
+
+    function handleKeydown(e: KeyboardEvent) {
+        if (!isOpen) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+        }
+    }
 
     // Filter out current active library and read-only shared libraries
     $: availableLibraries = $libraryStore.libraries.filter(
@@ -20,11 +40,11 @@
     );
 
     async function handleMove() {
-        if (!targetLibraryId || selectedBookIds.length === 0) return;
+        if (!targetLibraryId || snapshotBookIds.length === 0) return;
         isSubmitting = true;
         errorMessage = '';
         try {
-            for (const id of selectedBookIds) {
+            for (const id of snapshotBookIds) {
                 await apiClient.patchBook(id, { library_id: targetLibraryId });
             }
             await bookStore.loadBooks(true);
@@ -42,30 +62,33 @@
     function close() {
         isOpen = false;
         targetLibraryId = '';
+        snapshotBookIds = [];
         errorMessage = '';
         dispatch('close');
     }
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 {#if isOpen}
-    <div class="modal-backdrop" on:click|self={close} role="button" tabindex="0" on:keydown={(e) => e.key === 'Enter' && close()}>
-        <div class="modal-content">
+    <div class="modal-backdrop" role="presentation" on:click|self={close}>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <header class="modal-header">
                 <h2>{$t.modals.moveToLibrary.title}</h2>
-                <button class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
+                <button type="button" class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
             </header>
 
             <div class="modal-body">
                 <p class="description">
-                    {#if selectedBookIds.length === 1}
+                    {#if snapshotBookIds.length === 1}
                         {$t.modals.moveToLibrary.selectDestinationSingular}
                     {:else}
-                        {$t.modals.moveToLibrary.selectDestinationPlural(selectedBookIds.length)}
+                        {$t.modals.moveToLibrary.selectDestinationPlural(snapshotBookIds.length)}
                     {/if}
                 </p>
                 <div class="library-grid">
                     {#each availableLibraries as lib}
-                        <button class="lib-card" class:active={targetLibraryId === lib.id} on:click={() => targetLibraryId = lib.id}>
+                        <button type="button" class="lib-card" class:active={targetLibraryId === lib.id} on:click={() => targetLibraryId = lib.id}>
                             <LibraryIcon size={24} />
                             <span class="lib-name">{lib.name}</span>
                         </button>
@@ -82,8 +105,8 @@
             </div>
 
             <footer class="modal-footer">
-                <button class="btn-cancel" on:click={close}>{$t.common.cancel}</button>
-                <button class="btn-primary" on:click={handleMove} disabled={!targetLibraryId || isSubmitting}>
+                <button type="button" class="btn-cancel" on:click={close}>{$t.common.cancel}</button>
+                <button type="button" class="btn-primary" on:click={handleMove} disabled={!targetLibraryId || isSubmitting || snapshotBookIds.length === 0}>
                     {isSubmitting ? $t.auth.processing : $t.modals.moveToLibrary.moveBtn}
                 </button>
             </footer>
@@ -131,6 +154,7 @@
 
     .library-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        align-content: start;
         gap: 12px; max-height: 100%; overflow-y: auto; overflow-x: hidden; padding: 4px; margin: -4px;
         flex: 1;
     }
@@ -163,7 +187,7 @@
     }
     .lib-card.active {
         border-color: var(--primary-color); 
-        background: rgba(var(--primary-color-rgb), 0.08);
+        background: color-mix(in srgb, var(--primary-color) 10%, transparent);
         color: var(--primary-color);
         transform: scale(1.02);
     }
@@ -187,11 +211,20 @@
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     @media (max-width: 768px) {
+        .modal-header {
+            padding: 14px 16px;
+        }
         .modal-body {
             padding: 16px;
         }
         .library-grid {
             grid-template-columns: 1fr;
+        }
+        .modal-footer {
+            padding: 12px 16px;
+        }
+        .modal-footer button {
+            flex: 1;
         }
     }
 </style>

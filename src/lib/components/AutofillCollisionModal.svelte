@@ -17,6 +17,14 @@
         isOpen = false;
     }
 
+    function handleKeydown(e: KeyboardEvent) {
+        if (isOpen && e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+        }
+    }
+
     function applySelected() {
         const selectedUpdates = conflicts.filter(c => c.apply).map(c => ({ field: c.field, value: c.fetched }));
         dispatch('apply', selectedUpdates);
@@ -31,12 +39,14 @@
     $: allChecked = conflicts.length > 0 && conflicts.every(c => c.apply);
 </script>
 
+<svelte:window on:keydown|capture={handleKeydown} />
+
 {#if isOpen}
-    <div class="modal-backdrop" role="presentation" on:click={close} on:keydown={(e) => {if(e.key === 'Escape') close()}}>
-        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+    <div class="modal-backdrop" role="presentation" on:click|self={close}>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <div class="modal-header">
                 <h3>{mode === 'review' ? $t.form.autofillReviewTitle : $t.form.autofillConflictsTitle}</h3>
-                <button class="btn-close" on:click={close} aria-label={$t.common.close}>
+                <button type="button" class="btn-close" on:click={close} aria-label={$t.common.close}>
                     <X size={20} />
                 </button>
             </div>
@@ -62,8 +72,8 @@
                                         <input type="checkbox" bind:checked={conflict.apply} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
-                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)}>{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</td>
-                                    <td class="new-val">{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
+                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</span></td>
+                                    <td class="new-val" data-label={$t.form.colFetched}>{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
                                 </tr>
                             {/each}
                         </tbody>
@@ -72,8 +82,8 @@
             </div>
 
             <div class="modal-footer">
-                <button class="btn-cancel" on:click={close}>{$t.common.cancel}</button>
-                <button class="btn-submit" on:click={applySelected}>
+                <button type="button" class="btn-cancel" on:click={close}>{$t.common.cancel}</button>
+                <button type="button" class="btn-submit" on:click={applySelected}>
                     <Check size={18} />
                     {$t.form.applySelected}
                 </button>
@@ -89,13 +99,13 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.7);
+        background-color: rgba(15, 23, 42, 0.55);
         display: flex;
         align-items: center;
         justify-content: center;
         z-index: 2000;
         padding: 20px;
-        animation: fadeIn 0.2s ease-out;
+        animation: backdropIn 0.15s ease-out;
     }
 
     .modal-content {
@@ -108,7 +118,7 @@
         flex-direction: column;
         color: var(--text-main);
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-        animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        animation: slideUp 0.15s cubic-bezier(0.16, 1, 0.3, 1);
         overflow: hidden;
     }
 
@@ -199,13 +209,16 @@
 
     .old-val {
         color: var(--text-muted);
-        text-decoration: line-through;
-        opacity: 0.8;
         overflow-wrap: anywhere;
         word-break: break-word;
     }
 
-    .old-val.is-empty {
+    .old-val-text {
+        text-decoration: line-through;
+        opacity: 0.8;
+    }
+
+    .old-val.is-empty .old-val-text {
         text-decoration: none;
         font-style: italic;
     }
@@ -262,13 +275,101 @@
         filter: brightness(1.1);
     }
 
-    @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
+    @media (max-width: 768px) {
+        .modal-backdrop {
+            padding: 0;
+        }
+
+        .modal-header {
+            padding: 14px 16px;
+        }
+
+        .modal-body {
+            padding: 12px 16px;
+        }
+
+        .modal-footer {
+            padding: 12px 16px;
+        }
+
+        .modal-footer button {
+            flex: 1;
+            justify-content: center;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .conflict-table,
+        .conflict-table thead,
+        .conflict-table tbody {
+            display: block;
+            width: 100%;
+        }
+
+        .conflict-table thead tr {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--bg-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .conflict-table thead th {
+            padding: 0;
+            border-bottom: none;
+            background: transparent;
+        }
+
+        .conflict-table thead th:nth-child(3),
+        .conflict-table thead th:nth-child(4) {
+            display: none;
+        }
+
+        .conflict-table tbody tr {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 6px 10px;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .conflict-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .conflict-table tbody td {
+            display: block;
+            padding: 0;
+            border-bottom: none;
+        }
+
+        .conflict-table tbody td.old-val,
+        .conflict-table tbody td.new-val {
+            grid-column: 1 / -1;
+            font-size: 13px;
+        }
+
+        .conflict-table tbody td.old-val::before,
+        .conflict-table tbody td.new-val::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+    }
+
+    @keyframes backdropIn {
+        from { background-color: rgba(15, 23, 42, 0); }
+        to { background-color: rgba(15, 23, 42, 0.55); }
     }
 
     @keyframes slideUp {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
+        from { transform: translateY(8px); }
+        to { transform: translateY(0); }
     }
 </style>
