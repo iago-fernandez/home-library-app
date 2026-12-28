@@ -72,7 +72,7 @@
 
 {#if isOpen}
     <div class="modal-backdrop" role="presentation" on:click|self={close}>
-        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <header class="modal-header">
                 <h2>{$t.modals.moveToLibrary.title}</h2>
                 <button type="button" class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>
@@ -154,6 +154,7 @@
 
     .library-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        align-content: start;
         gap: 12px; max-height: 100%; overflow-y: auto; overflow-x: hidden; padding: 4px; margin: -4px;
         flex: 1;
     }
@@ -210,11 +211,20 @@
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     @media (max-width: 768px) {
+        .modal-header {
+            padding: 14px 16px;
+        }
         .modal-body {
             padding: 16px;
         }
         .library-grid {
             grid-template-columns: 1fr;
+        }
+        .modal-footer {
+            padding: 12px 16px;
+        }
+        .modal-footer button {
+            flex: 1;
         }
     }
 </style>

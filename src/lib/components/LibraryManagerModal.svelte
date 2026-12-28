@@ -448,7 +448,7 @@
 
 {#if isOpen}
     <div class="modal-backdrop" role="presentation" on:click|self={close}>
-        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+        <div class="modal-content" role="dialog" aria-modal="true" tabindex="-1">
             <header class="modal-header">
                 <h2>{$t.libraryManager.title}</h2>
                 <button type="button" class="close-btn" on:click={close} aria-label={$t.common.close}><X size={20} /></button>

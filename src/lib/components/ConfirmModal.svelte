@@ -37,8 +37,8 @@
 <svelte:window on:keydown|capture={handleKeydown} />
 
 {#if $dialogStore.isOpen}
-    <div class="modal-backdrop" role="presentation" on:click={handleCancel}>
-        <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+    <div class="modal-backdrop" role="presentation" on:click|self={handleCancel}>
+        <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1">
             <div class="modal-header" class:danger={$dialogStore.isDanger}>
                 <div class="icon-wrapper">
                     {#if $dialogStore.isDanger}

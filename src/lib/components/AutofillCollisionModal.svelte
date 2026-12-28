@@ -72,7 +72,7 @@
                                         <input type="checkbox" bind:checked={conflict.apply} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
-                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}>{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</td>
+                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</span></td>
                                     <td class="new-val" data-label={$t.form.colFetched}>{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
                                 </tr>
                             {/each}
@@ -209,13 +209,16 @@
 
     .old-val {
         color: var(--text-muted);
-        text-decoration: line-through;
-        opacity: 0.8;
         overflow-wrap: anywhere;
         word-break: break-word;
     }
 
-    .old-val.is-empty {
+    .old-val-text {
+        text-decoration: line-through;
+        opacity: 0.8;
+    }
+
+    .old-val.is-empty .old-val-text {
         text-decoration: none;
         font-style: italic;
     }
@@ -356,8 +359,6 @@
             text-transform: uppercase;
             letter-spacing: 0.03em;
             color: var(--text-muted);
-            text-decoration: none;
-            font-style: normal;
             margin-bottom: 2px;
         }
     }
