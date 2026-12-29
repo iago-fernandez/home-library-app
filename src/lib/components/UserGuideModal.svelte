@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
-    import { X, Info, Layout, BookPlus, Edit3, Search, Library, Keyboard, AlertTriangle, DownloadCloud, Camera, PenTool, Trash2, SlidersHorizontal, Users } from 'lucide-svelte';
+    import { X, Info, PanelsTopLeft, BookPlus, PenLine, Search, Library, Keyboard, TriangleExclamationPoint, CloudDownload, Camera, PenTool, Trash, SlidersHorizontal, Users } from '@lucide/svelte';
 
     export let onClose: () => void;
 
@@ -8,13 +8,13 @@
 
     const tabs = [
         { id: 'introduction', icon: Info },
-        { id: 'interface', icon: Layout },
+        { id: 'interface', icon: PanelsTopLeft },
         { id: 'addingBooks', icon: BookPlus },
-        { id: 'editingDeleting', icon: Edit3 },
+        { id: 'editingDeleting', icon: PenLine },
         { id: 'searchFilter', icon: Search },
         { id: 'libraries', icon: Library },
         { id: 'shortcuts', icon: Keyboard },
-        { id: 'limitations', icon: AlertTriangle }
+        { id: 'limitations', icon: TriangleExclamationPoint }
     ] as const;
 
     function handleKeydown(e: KeyboardEvent) {
@@ -76,7 +76,7 @@
 
                             <h4 class="guide-subtitle">{$t.userGuide.addingBooks.isbn}</h4>
                             <p class="guide-text">
-                                <span class="inline-icon-wrapper"><DownloadCloud size={16} /></span> {$t.userGuide.addingBooks.isbnDesc}
+                                <span class="inline-icon-wrapper"><CloudDownload size={16} /></span> {$t.userGuide.addingBooks.isbnDesc}
                             </p>
 
                             <h4 class="guide-subtitle">{$t.userGuide.addingBooks.barcode}</h4>
@@ -95,17 +95,17 @@
 
                             <h4 class="guide-subtitle">{$t.userGuide.editingDeleting.edit}</h4>
                             <p class="guide-text">
-                                <span class="inline-icon-wrapper"><Edit3 size={16} /></span> {$t.userGuide.editingDeleting.editDesc}
+                                <span class="inline-icon-wrapper"><PenLine size={16} /></span> {$t.userGuide.editingDeleting.editDesc}
                             </p>
 
                             <h4 class="guide-subtitle">{$t.userGuide.editingDeleting.batchEdit}</h4>
                             <p class="guide-text">
-                                <span class="inline-icon-wrapper"><Layout size={16} /></span> {$t.userGuide.editingDeleting.batchEditDesc}
+                                <span class="inline-icon-wrapper"><PanelsTopLeft size={16} /></span> {$t.userGuide.editingDeleting.batchEditDesc}
                             </p>
 
                             <h4 class="guide-subtitle">{$t.userGuide.editingDeleting.delete}</h4>
                             <p class="guide-text">
-                                <span class="inline-icon-wrapper"><Trash2 size={16} /></span> {$t.userGuide.editingDeleting.deleteDesc}
+                                <span class="inline-icon-wrapper"><Trash size={16} /></span> {$t.userGuide.editingDeleting.deleteDesc}
                             </p>
                         </div>
                     {:else if activeTab === 'searchFilter'}
@@ -147,7 +147,7 @@
                         <div class="setting-group">
                             <h3 class="section-title">{$t.userGuide.limitations.title}</h3>
                             <p class="guide-text">
-                                <span class="inline-icon-wrapper"><AlertTriangle size={16} /></span> {$t.userGuide.limitations.p1}
+                                <span class="inline-icon-wrapper"><TriangleExclamationPoint size={16} /></span> {$t.userGuide.limitations.p1}
                             </p>
                         </div>
                     {/if}

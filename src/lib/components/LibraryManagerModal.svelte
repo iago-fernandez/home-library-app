@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
     import { t } from '#lib/i18n';
-    import { X, Save, Trash2, UserPlus, Shield, Plus, AlertTriangle, Pencil, RefreshCw, LogOut, ArrowRightLeft } from 'lucide-svelte';
+    import { X, Save, Trash, UserPlus, Shield, Plus, TriangleExclamationPoint, Pencil, RefreshCw, LogOut, ArrowRightLeft } from '@lucide/svelte';
     import DropdownSelect from '#lib/components/DropdownSelect.svelte';
     import DeleteLibraryModal from '#lib/components/DeleteLibraryModal.svelte';
     import AutoExpandTextarea from '#lib/components/AutoExpandTextarea.svelte';
@@ -595,7 +595,7 @@
                                         />
                                         {#if updateError}
                                             <div class="feedback-line error">
-                                                <AlertTriangle size={15} />
+                                                <TriangleExclamationPoint size={15} />
                                                 <span>{updateError}</span>
                                             </div>
                                         {/if}
@@ -613,7 +613,7 @@
                                         </p>
                                         {#if updateError}
                                             <div class="feedback-line error">
-                                                <AlertTriangle size={15} />
+                                                <TriangleExclamationPoint size={15} />
                                                 <span>{updateError}</span>
                                             </div>
                                         {/if}
@@ -668,7 +668,7 @@
                                         {/if}
                                         {#if transferError}
                                             <div class="feedback-line error">
-                                                <AlertTriangle size={15} />
+                                                <TriangleExclamationPoint size={15} />
                                                 <span>{transferError}</span>
                                             </div>
                                         {:else if transferSuccess}
@@ -681,7 +681,7 @@
                                         <div class="danger-row">
                                             <p class="section-desc">{$t.libraryManager.deleteDesc}</p>
                                             <button class="btn-delete" on:click={() => { showDeleteLibConfirm = true; deleteLibError = ''; }}>
-                                                <Trash2 size={15} /> {$t.libraryManager.deleteLibrary}
+                                                <Trash size={15} /> {$t.libraryManager.deleteLibrary}
                                             </button>
                                         </div>
 
@@ -736,7 +736,7 @@
                                         {/if}
                                         {#if memberError}
                                             <div class="feedback-line error">
-                                                <AlertTriangle size={15} />
+                                                <TriangleExclamationPoint size={15} />
                                                 <span>{memberError}</span>
                                             </div>
                                         {/if}
@@ -760,7 +760,7 @@
                                                             customClass="member-role-dropdown"
                                                         />
                                                         <button class="btn-icon danger" on:click={() => handleRemoveMember(member.user_id)} title={$t.libraryManager.removeMember}>
-                                                            <Trash2 size={15} />
+                                                            <Trash size={15} />
                                                         </button>
                                                     </div>
                                                 {:else}
@@ -792,7 +792,7 @@
 
                                 {#if duplicatesError}
                                     <div class="feedback-line error">
-                                        <AlertTriangle size={15} />
+                                        <TriangleExclamationPoint size={15} />
                                         <span>{duplicatesError}</span>
                                     </div>
                                 {:else if isLoadingDuplicates}

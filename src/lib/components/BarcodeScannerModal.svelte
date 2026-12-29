@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy, createEventDispatcher } from 'svelte';
     import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-    import { X } from 'lucide-svelte';
+    import { X } from '@lucide/svelte';
     import { t } from '#lib/i18n';
 
     export let isOpen: boolean = false;

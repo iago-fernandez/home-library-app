@@ -21,16 +21,16 @@
     } from '#lib/utils/metadataNormalizer';
     import {
         Search,
-        DownloadCloud,
-        UploadCloud,
+        CloudDownload,
+        CloudUpload,
         Camera,
-        AlertTriangle,
+        TriangleExclamationPoint,
         X,
         ChevronLeft,
         ChevronRight,
-        Trash2,
+        Trash,
         ZoomIn
-    } from 'lucide-svelte';
+    } from '@lucide/svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
@@ -745,7 +745,7 @@
                         <Camera size={18} /> {$t.form.scanBarcode}
                     </button>
                     <button type="button" class="btn-autofill" on:click={handleAutoFill} disabled={isLookingUp || !fetchId}>
-                        <DownloadCloud size={14} />
+                        <CloudDownload size={14} />
                         {isLookingUp ? $t.form.autofillLoading : $t.form.autofill}
                     </button>
                 </div>
@@ -757,7 +757,7 @@
             {/if}
             {#if duplicateBook}
                 <div class="duplicate-isbn-warning" role="status">
-                    <AlertTriangle size={14} />
+                    <TriangleExclamationPoint size={14} />
                     <span>{$t.form.duplicateIsbnWarning(duplicateBook.title)}</span>
                 </div>
             {/if}
@@ -813,14 +813,14 @@
                     />
                     <div class="cover-buttons-row">
                         <button type="button" class="btn-secondary" on:click={triggerFileInput}>
-                            <UploadCloud size={16} /> {$t.form.selectFileOrCamera}
+                            <CloudUpload size={16} /> {$t.form.selectFileOrCamera}
                         </button>
                         <button type="button" class="btn-secondary" on:click={() => showCameraCapture = true}>
                             <Camera size={16} /> {$t.form.takePhoto}
                         </button>
                         {#if hasCover}
                             <button type="button" class="btn-remove-cover" on:click={removeCover}>
-                                <Trash2 size={16} /> {$t.form.removeCover}
+                                <Trash size={16} /> {$t.form.removeCover}
                             </button>
                         {/if}
                     </div>

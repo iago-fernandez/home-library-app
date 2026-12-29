@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
-    import { CameraOff } from 'lucide-svelte';
+    import { CameraOff } from '@lucide/svelte';
 
     export let src: string | null | undefined;
     export let alt: string = '';

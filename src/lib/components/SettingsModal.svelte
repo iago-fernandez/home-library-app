@@ -6,7 +6,7 @@
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders, autofillGroups, availableAutofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
-    import { X, User, Sliders, Layout, Keyboard, RotateCcw } from 'lucide-svelte';
+    import { X, User, SlidersVertical, PanelsTopLeft, RotateCcw } from '@lucide/svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';
 
     export let onClose: () => void;
@@ -156,7 +156,7 @@
             <nav class="settings-nav">
                 <div class="nav-section">
                     <button class="accordion-header" class:active={activeTab === 'preferences'} on:click={() => activeTab = 'preferences'}>
-                        <Sliders size={18} />
+                        <SlidersVertical size={18} />
                         {$t.settings.preferencesTab}
                     </button>
                     {#if activeTab === 'preferences'}
@@ -175,7 +175,7 @@
 
                 <div class="nav-section">
                     <button class="accordion-header" class:active={activeTab === 'workspace'} on:click={() => activeTab = 'workspace'}>
-                        <Layout size={18} />
+                        <PanelsTopLeft size={18} />
                         {$t.settings.workspaceTab}
                     </button>
                 </div>

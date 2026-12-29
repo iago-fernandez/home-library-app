@@ -18,9 +18,9 @@
     "test": "node --import ./tests/register.mjs --test tests/*.test.ts"
   },
   "dependencies": {
+    "@lucide/svelte": "^1.96.0",
     "@tanstack/svelte-virtual": "^3.13.60",
     "html5-qrcode": "^2.3.9",
-    "lucide-svelte": "^0.477.0",
     "tanstack-table-8-svelte-5": "^0.1.2"
   },
   "devDependencies": {

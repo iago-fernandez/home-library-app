@@ -1,6 +1,6 @@
 <script lang="ts">
     import { dialogStore } from '#lib/stores/dialog';
-    import { AlertTriangle, Info } from 'lucide-svelte';
+    import { TriangleExclamationPoint, Info } from '@lucide/svelte';
     import { t } from '#lib/i18n';
 
     function handleConfirm() {
@@ -42,7 +42,7 @@
             <div class="modal-header" class:danger={$dialogStore.isDanger}>
                 <div class="icon-wrapper">
                     {#if $dialogStore.isDanger}
-                        <AlertTriangle size={24} />
+                        <TriangleExclamationPoint size={24} />
                     {:else}
                         <Info size={24} />
                     {/if}

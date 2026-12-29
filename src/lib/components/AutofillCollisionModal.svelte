@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
-    import { X, Check } from 'lucide-svelte';
+    import { X, Check } from '@lucide/svelte';
     import { createEventDispatcher } from 'svelte';
 
     export let isOpen = false;

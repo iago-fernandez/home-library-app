@@ -1,7 +1,7 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
     import { createEventDispatcher, onMount } from 'svelte';
-    import { AlertTriangle, X } from 'lucide-svelte';
+    import { TriangleExclamationPoint, X } from '@lucide/svelte';
 
     export let error: string = '';
     
@@ -38,7 +38,7 @@
     <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-header">
             <div class="icon-wrapper">
-                <AlertTriangle size={24} />
+                <TriangleExclamationPoint size={24} />
             </div>
             <h2>{$t.settings.dangerZone}</h2>
             <button type="button" class="btn-close" on:click={handleCancel} aria-label={$t.common.close}><X size={20} /></button>

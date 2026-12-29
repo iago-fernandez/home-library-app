@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
     import { t } from '#lib/i18n';
-    import { ChevronDown } from 'lucide-svelte';
+    import { ChevronDown } from '@lucide/svelte';
 
     export let options: { value: string, label: string }[] = [];
     export let value: string = '';

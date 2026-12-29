@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
+    import { Settings2, ArrowDownAZ, ArrowUpAZ, Search, ChevronUp, ChevronDown, X, CaseSensitive } from '@lucide/svelte';
     import { bookStore } from '#lib/stores/book';
     import { canEditActiveLibrary } from '#lib/stores/library';
     import { t, locale } from '#lib/i18n';
@@ -15,7 +15,6 @@
         type SortingState
     } from 'tanstack-table-8-svelte-5';
     import { createEventDispatcher, onMount, afterUpdate, tick } from 'svelte';
-    import { Search, ChevronUp, ChevronDown, X, CaseSensitive } from 'lucide-svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { formatDate } from '#lib/utils/date';
     import { apiClient } from '#lib/api/client';

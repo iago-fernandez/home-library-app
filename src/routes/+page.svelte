@@ -17,7 +17,7 @@
   import { libraryStore, activeLibrary, canEditActiveLibrary } from '#lib/stores/library';
   import { dialogStore } from '#lib/stores/dialog';
   import type { CreateBookPayload } from '#lib/types/book';
-  import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from 'lucide-svelte';
+  import { Plus, Pencil, Trash, Funnel, Settings, X, Search, SquareCheckBig, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from '@lucide/svelte';
 
   let activePanel: 'actions' | 'addBook' | 'editBook' | 'filter' | 'batchEdit' = 'actions';
   let showExportModal = false;
@@ -876,7 +876,7 @@
         title={$t.menu.advancedFilter}
         aria-label={$t.menu.advancedFilter}
       >
-        <Filter size={18} />
+        <Funnel size={18} />
         {#if activeFilterCount > 0}
           <span class="mobile-filter-badge">{activeFilterCount}</span>
         {/if}
@@ -901,7 +901,7 @@
     {#if mobileNavOpen}
       <div class="mobile-menu-panel hidden-desktop" role="menu">
         <button type="button" class="mobile-menu-item" class:active={$multiSelectMode} on:click={() => { bookStore.toggleMultiSelectMode(); closeMenus(); }}>
-          <CheckSquare size={17} />
+          <SquareCheckBig size={17} />
           <span>{$multiSelectMode ? $t.menu.exitMultiSelect : $t.menu.enterMultiSelect}</span>
         </button>
         <button type="button" class="mobile-menu-item" on:click={() => { handleRefresh(); closeMenus(); }}>
@@ -998,7 +998,7 @@
             </button>
             {#if $canEditActiveLibrary}
               <button type="button" class="mobile-action-btn danger" title={$t.actions.deleteSelected} aria-label={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-                <Trash2 size={18} strokeWidth={1.75} />
+                <Trash size={18} strokeWidth={1.75} />
               </button>
             {/if}
             <div class="mobile-selection-divider"></div>
@@ -1044,7 +1044,7 @@
                 </button>
 
                 <button class="icon-btn danger" title={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-                  <Trash2 size={20} strokeWidth={1.5} />
+                  <Trash size={20} strokeWidth={1.5} />
                 </button>
               {/if}
 
@@ -1068,13 +1068,13 @@
             </button>
 
             <button class="icon-btn" title={$t.actions.toggleMultiSelect} class:active={$multiSelectMode} on:click={bookStore.toggleMultiSelectMode}>
-              <CheckSquare size={20} strokeWidth={1.5} />
+              <SquareCheckBig size={20} strokeWidth={1.5} />
             </button>
             <button class="icon-btn" title={$t.menu.findInView} class:active={$localSearchActive} on:click={bookStore.toggleLocalSearch}>
               <Search size={20} strokeWidth={1.5} />
             </button>
             <button class="icon-btn" title={$t.menu.advancedFilter} class:active={activeFilterCount > 0} on:click={handleFilterClick}>
-              <Filter size={20} strokeWidth={1.5} />
+              <Funnel size={20} strokeWidth={1.5} />
             </button>
 
             <div style="flex-grow: 1;"></div>
