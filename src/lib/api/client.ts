@@ -322,11 +322,12 @@ export const apiClient = {
         return response.json();
     },
 
-    async patchPreferences(patch: UserPreferences): Promise<UserPreferences> {
+    async patchPreferences(patch: UserPreferences, options?: { keepalive?: boolean }): Promise<UserPreferences> {
         const response = await apiFetch(`${API_BASE_URL}/users/me/preferences`, {
             method: 'PATCH',
             headers: getHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(patch)
+            body: JSON.stringify(patch),
+            keepalive: options?.keepalive
         });
         if (!response.ok) throw new Error('Failed to patch preferences');
         return response.json();
