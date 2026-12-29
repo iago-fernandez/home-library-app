@@ -186,17 +186,15 @@
   }
 
   let initialized = false;
-  let prevLibraryId: string | null = null;
-  $: if ($libraryStore.activeLibraryId !== prevLibraryId) {
-      if (initialized) {
-          bookStore.loadBooks(true);
-      }
-      prevLibraryId = $libraryStore.activeLibraryId;
+  let lastLoadedLibraryId: string | null | undefined = undefined;
+  $: if (initialized && $libraryStore.hasLoaded && $libraryStore.activeLibraryId !== lastLoadedLibraryId) {
+    const shouldReset = lastLoadedLibraryId !== undefined;
+    lastLoadedLibraryId = $libraryStore.activeLibraryId;
+    void bookStore.loadBooks(shouldReset);
   }
 
   onMount(() => {
     initialized = true;
-    bookStore.loadBooks();
   });
 
   function toggleMenu(menuName: string) {
@@ -389,6 +387,17 @@
     closeFormPanel();
   }
 
+  function isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    return (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target.isContentEditable ||
+      target.closest('[contenteditable="true"]') !== null
+    );
+  }
+
   function handleGlobalKeydown(e: KeyboardEvent) {
     if ($dialogStore.isOpen) return;
     if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop') || document.querySelector('.modal-overlay'))) {
@@ -398,8 +407,13 @@
         return;
     }
 
-    const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
-    
+    if (isEditableTarget(e.target)) {
+      if (e.key === 'Escape' && (openMenu || mobileNavOpen)) {
+        closeMenus();
+      }
+      return;
+    }
+
     const keyCombo = [
       e.ctrlKey ? 'ctrl' : '',
       e.altKey ? 'alt' : '',
@@ -408,20 +422,6 @@
     ].filter(Boolean).join('+');
 
     const sc = $activeShortcuts;
-
-    if (isInput && (keyCombo === 'ctrl+a' || e.key === 'Delete')) {
-        return;
-    }
-
-    // Skip if user is typing in an input and the shortcut has NO modifiers
-    if (isInput && !e.ctrlKey && !e.altKey) {
-        if (e.key === 'Escape') {
-            if (openMenu) { closeMenus(); return; }
-            return; // Allow the input itself to handle Escape (like closing an autocomplete dropdown)
-        } else {
-            return;
-        }
-    }
 
     if (keyCombo === sc.newBook) {
       if (!$canEditActiveLibrary) return;
@@ -432,6 +432,10 @@
       e.preventDefault();
       e.stopPropagation();
       bookStore.toggleLocalSearch();
+    } else if (keyCombo === sc.advancedFilter) {
+      e.preventDefault();
+      e.stopPropagation();
+      void handleFilterClick();
     } else if (keyCombo === sc.toggleMultiSelect) {
       e.preventDefault();
       e.stopPropagation();
@@ -970,9 +974,9 @@
         {/if}
 
         {#if $multiSelectMode}
-          <div class="multi-select-banner" class:hidden-mobile={$selectedIds.length > 0}>
+          <div class="multi-select-banner" class:above-search={$localSearchActive} class:hidden-mobile={$selectedIds.length > 0}>
             <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$t.common.selected})</span>
-            <button class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
+            <button type="button" class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
         
@@ -1600,13 +1604,17 @@
     color: white;
     padding: 8px 16px;
     border-radius: 24px;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
     display: flex;
     align-items: center;
     gap: 16px;
     z-index: 50;
     font-size: 13px;
     font-weight: 500;
+  }
+
+  .multi-select-banner.above-search {
+    bottom: 60px;
   }
 
   .btn-exit-mode {
@@ -2278,6 +2286,10 @@
       max-width: calc(100% - 16px);
       gap: 10px;
       padding: 8px 12px;
+    }
+
+    .multi-select-banner.above-search {
+      bottom: 112px;
     }
 
     .side-panel {

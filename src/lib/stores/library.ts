@@ -7,6 +7,7 @@ interface LibraryState {
     libraries: Library[];
     activeLibraryId: string | null;
     isLoading: boolean;
+    hasLoaded: boolean;
     error: string | null;
 }
 
@@ -14,6 +15,7 @@ const initialState: LibraryState = {
     libraries: [],
     activeLibraryId: null,
     isLoading: false,
+    hasLoaded: false,
     error: null
 };
 
@@ -42,11 +44,12 @@ function createLibraryStore() {
                         ...state,
                         libraries: libs,
                         activeLibraryId: activeId,
-                        isLoading: false
+                        isLoading: false,
+                        hasLoaded: true
                     };
                 });
             } catch (err: any) {
-                update(state => ({ ...state, error: err.message, isLoading: false }));
+                update(state => ({ ...state, error: err.message, isLoading: false, hasLoaded: true }));
             }
         },
 
@@ -78,10 +81,15 @@ export const canEditActiveLibrary = derived(
 );
 
 // Watch auth store to fetch libraries on login and reset on logout
+let lastAuthToken: string | null = null;
 authStore.subscribe(state => {
     if (state.token) {
-        libraryStore.fetchLibraries();
-    } else {
+        if (state.token !== lastAuthToken) {
+            lastAuthToken = state.token;
+            void libraryStore.fetchLibraries();
+        }
+    } else if (lastAuthToken !== null) {
+        lastAuthToken = null;
         libraryStore.reset();
     }
 });

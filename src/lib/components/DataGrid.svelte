@@ -708,7 +708,15 @@
                     direction="up"
                 />
             </div>
-            <input bind:this={localSearchInput} type="text" autocomplete="off" spellcheck="false" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => e.key === 'Enter' && nextMatch()}/>
+            <input bind:this={localSearchInput} type="text" autocomplete="off" spellcheck="false" placeholder={$t.grid.findPlaceholder} bind:value={localSearchQuery} on:input={executeLocalSearch} on:keydown={(e) => {
+                if (e.key === 'Enter') {
+                    nextMatch();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleLocalSearch();
+                }
+            }}/>
             <button class="icon-btn-small search-case-btn {isCaseSensitive ? 'active' : ''}" title={$t.filters.caseSensitive} on:click={toggleCaseSensitivity}><CaseSensitive size={16} /></button>
             {#if matchIndices.length > 0} <span class="match-count">{currentMatchIndex + 1} {$t.grid.of} {matchIndices.length}</span>
             {:else if localSearchQuery} <span class="match-count no-matches">{$t.grid.noMatches}</span> {/if}

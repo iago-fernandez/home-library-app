@@ -282,3 +282,47 @@ export const autofillGroups = createStore(
 );
 export const autofillReviewAlways = createGenericStore<boolean>('library_autofill_review_always', false);
 
+const PREFERENCE_STORAGE_KEYS = [
+    PREF_KEY,
+    MOSAIC_PREF_KEY,
+    'library_zoom',
+    'library_theme',
+    'library_active_view',
+    'library_autocomplete_limit',
+    'library_date_format',
+    'library_form_sections',
+    'library_column_sizes',
+    'library_sort_by',
+    'library_sort_order',
+    'library_shortcuts',
+    'library_side_panel_width',
+    'library_metadata_providers_v2',
+    'library_autofill_groups',
+    'library_autofill_review_always'
+] as const;
+
+export function resetLocalPreferences(): void {
+    activeColumns.reset();
+    activeMosaicAttributes.reset();
+    zoomLevel.reset();
+    activeTheme.reset();
+    activeViewStore.reset();
+    autocompleteLimit.reset();
+    activeDateFormat.reset();
+    formSectionStates.reset();
+    columnSizes.reset();
+    savedSortBy.reset();
+    savedSortOrder.reset();
+    activeShortcuts.reset();
+    sidePanelWidth.reset();
+    metadataProviders.reset();
+    autofillGroups.reset();
+    autofillReviewAlways.reset();
+
+    if (typeof window !== 'undefined') {
+        for (const key of PREFERENCE_STORAGE_KEYS) {
+            localStorage.removeItem(key);
+        }
+    }
+}
+

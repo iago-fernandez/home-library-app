@@ -19,6 +19,7 @@ import {
     defaultShortcuts,
     formSectionStates,
     metadataProviders,
+    resetLocalPreferences,
     sanitizeAutofillGroups,
     sanitizeColumns,
     sanitizeMetadataProviders,
@@ -123,7 +124,7 @@ export function applyRemotePreferences(
         }
 
         if (typeof prefs.autocomplete_limit === 'number' && Number.isFinite(prefs.autocomplete_limit)) {
-            autocompleteLimit.set(clampNumber(prefs.autocomplete_limit, 1, 100));
+            autocompleteLimit.set(clampNumber(prefs.autocomplete_limit, 0, 100));
         }
 
         if (Array.isArray(prefs.metadata_providers)) {
@@ -210,8 +211,11 @@ function mergeIntoPending(patch: UserPreferences): void {
     }
 }
 
-async function flushPendingPatch(): Promise<void> {
-    flushTimer = null;
+async function flushPendingPatch(keepalive = false): Promise<void> {
+    if (flushTimer !== null) {
+        clearTimeout(flushTimer);
+        flushTimer = null;
+    }
     if (!get(authStore).token || Object.keys(pendingPatch).length === 0) {
         pendingPatch = {};
         return;
@@ -221,7 +225,7 @@ async function flushPendingPatch(): Promise<void> {
     pendingPatch = {};
 
     try {
-        await apiClient.patchPreferences(payload);
+        await apiClient.patchPreferences(payload, { keepalive });
     } catch (error) {
         console.error('Failed to sync preferences', error);
     }
@@ -316,12 +320,32 @@ export function initPreferencesSync(): void {
     watchStore(activeViewStore, (value) => ({ devices: { [getDeviceBucket()]: { active_view: value } } }));
     watchStore(sidePanelWidth, (value) => ({ devices: { [getDeviceBucket()]: { side_panel_width: value } } }));
 
+    window.addEventListener('pagehide', () => {
+        void flushPendingPatch(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            void flushPendingPatch(true);
+        }
+    });
+
+    let hadSession = Boolean(get(authStore).token && get(authStore).user);
     authStore.subscribe((state) => {
         if (!state.token || !state.user) {
             clearPendingPatch();
             lastSyncedUserId = null;
+            if (hadSession) {
+                hadSession = false;
+                isHydrating = true;
+                try {
+                    resetLocalPreferences();
+                } finally {
+                    isHydrating = false;
+                }
+            }
             return;
         }
+        hadSession = true;
         if (suppressAuthSync) return;
         if (state.user.id !== lastSyncedUserId) {
             lastSyncedUserId = state.user.id;
