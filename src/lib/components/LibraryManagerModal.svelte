@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
     import { t } from '#lib/i18n';
-    import { X, Save, Trash, UserPlus, Shield, Plus, TriangleExclamationPoint, Pencil, RefreshCw, LogOut, ArrowRightLeft } from '@lucide/svelte';
+    import { X, Trash, Plus, Pencil, RefreshCw } from '@lucide/svelte';
     import DropdownSelect from '#lib/components/DropdownSelect.svelte';
     import DeleteLibraryModal from '#lib/components/DeleteLibraryModal.svelte';
     import AutoExpandTextarea from '#lib/components/AutoExpandTextarea.svelte';
@@ -545,7 +545,7 @@
                             <p class="inline-error">{createError}</p>
                         {/if}
                         <button class="btn-create" on:click={handleCreate} disabled={!newLibName.trim()}>
-                            <Plus size={16} /> {$t.libraryManager.create}
+                            {$t.libraryManager.create}
                         </button>
                     </div>
                 </div>
@@ -594,17 +594,14 @@
                                             placeholder={$t.libraryManager.noDescription}
                                         />
                                         {#if updateError}
-                                            <div class="feedback-line error">
-                                                <TriangleExclamationPoint size={15} />
-                                                <span>{updateError}</span>
-                                            </div>
+                                            <p class="feedback-line error">{updateError}</p>
                                         {/if}
                                         <div class="edit-actions">
                                             <button class="btn-cancel" on:click={cancelEditing}>
                                                 {$t.common.cancel}
                                             </button>
                                             <button class="btn-primary" on:click={() => handleUpdateLibDetails(activeLib.id)}>
-                                                <Save size={15} /> {$t.libraryManager.saveChanges}
+                                                {$t.libraryManager.saveChanges}
                                             </button>
                                         </div>
                                     {:else}
@@ -612,10 +609,7 @@
                                             {activeLib.description || $t.libraryManager.noDescription}
                                         </p>
                                         {#if updateError}
-                                            <div class="feedback-line error">
-                                                <TriangleExclamationPoint size={15} />
-                                                <span>{updateError}</span>
-                                            </div>
+                                            <p class="feedback-line error">{updateError}</p>
                                         {/if}
                                     {/if}
                                 </div>
@@ -659,7 +653,6 @@
                                                     on:click={handleTransferLibrary}
                                                     disabled={!transferTargetUsername || !transferPassword || isTransferring}
                                                 >
-                                                    <ArrowRightLeft size={15} />
                                                     {isTransferring ? $t.auth.processing : $t.libraryManager.transferBtn}
                                                 </button>
                                             </div>
@@ -667,10 +660,7 @@
                                             <p class="section-muted">{$t.libraryManager.noUsersAvailable}</p>
                                         {/if}
                                         {#if transferError}
-                                            <div class="feedback-line error">
-                                                <TriangleExclamationPoint size={15} />
-                                                <span>{transferError}</span>
-                                            </div>
+                                            <p class="feedback-line error">{transferError}</p>
                                         {:else if transferSuccess}
                                             <p class="feedback-line success">{transferSuccess}</p>
                                         {/if}
@@ -681,7 +671,7 @@
                                         <div class="danger-row">
                                             <p class="section-desc">{$t.libraryManager.deleteDesc}</p>
                                             <button class="btn-delete" on:click={() => { showDeleteLibConfirm = true; deleteLibError = ''; }}>
-                                                <Trash size={15} /> {$t.libraryManager.deleteLibrary}
+                                                {$t.libraryManager.deleteLibrary}
                                             </button>
                                         </div>
 
@@ -699,7 +689,7 @@
                                         <div class="danger-row">
                                             <p class="section-desc">{$t.libraryManager.leaveLibraryDesc}</p>
                                             <button class="btn-delete" on:click={handleLeaveLibrary}>
-                                                <LogOut size={15} /> {$t.libraryManager.leaveLibrary}
+                                                {$t.libraryManager.leaveLibrary}
                                             </button>
                                         </div>
                                     </section>
@@ -730,15 +720,12 @@
                                                     customClass="member-dropdown"
                                                 />
                                                 <button class="btn-primary" on:click={handleAddMember} disabled={!newMemberUsername}>
-                                                    <UserPlus size={15} /> {$t.libraryManager.addMember}
+                                                    {$t.libraryManager.addMember}
                                                 </button>
                                             </div>
                                         {/if}
                                         {#if memberError}
-                                            <div class="feedback-line error">
-                                                <TriangleExclamationPoint size={15} />
-                                                <span>{memberError}</span>
-                                            </div>
+                                            <p class="feedback-line error">{memberError}</p>
                                         {/if}
                                     </div>
                                 {/if}
@@ -765,7 +752,6 @@
                                                     </div>
                                                 {:else}
                                                     <span class="role-label">
-                                                        {#if member.role === 'owner'}<Shield size={13} />{/if}
                                                         {getRoleLabel(member.role)}
                                                     </span>
                                                 {/if}
@@ -791,10 +777,7 @@
                                 </div>
 
                                 {#if duplicatesError}
-                                    <div class="feedback-line error">
-                                        <TriangleExclamationPoint size={15} />
-                                        <span>{duplicatesError}</span>
-                                    </div>
+                                    <p class="feedback-line error">{duplicatesError}</p>
                                 {:else if isLoadingDuplicates}
                                     <p class="empty-row standalone">{$t.auth.processing}</p>
                                 {:else if duplicateGroups.length === 0}
@@ -1373,6 +1356,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        min-height: 54px;
+        box-sizing: border-box;
         padding: 10px 14px;
         border-bottom: 1px solid var(--border-color);
         font-size: 0.875rem;

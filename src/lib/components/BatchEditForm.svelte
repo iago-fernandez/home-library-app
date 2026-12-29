@@ -1,7 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
     import { bookStore } from '#lib/stores/book';
-    import { Info } from '@lucide/svelte';
     import AutoExpandTextarea from './AutoExpandTextarea.svelte';
     import ChipInput from './ChipInput.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
@@ -351,7 +350,6 @@
 
     <div class="form-scroll-area">
         <div class="info-banner">
-            <Info size={16} color="var(--primary-color)" />
             <p>{$t.batchEdit.warning}</p>
         </div>
 

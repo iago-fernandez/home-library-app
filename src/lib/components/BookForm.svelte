@@ -19,18 +19,7 @@
         normalizeMetadataForForm,
         type AutofillFieldGroup
     } from '#lib/utils/metadataNormalizer';
-    import {
-        Search,
-        CloudDownload,
-        CloudUpload,
-        Camera,
-        TriangleExclamationPoint,
-        X,
-        ChevronLeft,
-        ChevronRight,
-        Trash,
-        ZoomIn
-    } from '@lucide/svelte';
+    import { Trash, X } from '@lucide/svelte';
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
@@ -42,10 +31,8 @@
     let fetchId = '';
     let fetchError = '';
     let fetchSuccess = '';
-    let coverCandidates: string[] = [];
-    let hoveredCoverUrl: string | null = null;
+    let modalCoverCandidates: string[] = [];
     let showCoverLightbox = false;
-    let lightboxIndex = 0;
     let lightboxImageLoaded = false;
     let lightboxImageError = false;
     let localObjectUrl: string | null = null;
@@ -98,37 +85,21 @@
         removeHighlight('cover_url');
     }
 
-    function selectCoverCandidate(url: string) {
-        revokeLocalObjectUrl();
-        formData.cover_url = url;
-        imagePreviewUrl = url;
-        selectedImageFile = undefined;
-        if (fileInputRef) fileInputRef.value = '';
-        removeHighlight('cover_url');
-    }
-
     function removeCover() {
         revokeLocalObjectUrl();
         formData.cover_url = '';
         imagePreviewUrl = '';
         selectedImageFile = undefined;
-        hoveredCoverUrl = null;
         showCoverLightbox = false;
         if (fileInputRef) fileInputRef.value = '';
         removeHighlight('cover_url');
     }
 
-    function openCoverLightbox(targetUrl?: string) {
-        if (lightboxCovers.length === 0) return;
-        const desired = targetUrl || activePreviewUrl || imagePreviewUrl;
-        const idx = desired ? lightboxCovers.indexOf(desired) : 0;
-        lightboxIndex = idx >= 0 ? idx : 0;
+    function openCoverLightbox() {
+        if (!imagePreviewUrl) return;
+        lightboxImageLoaded = false;
+        lightboxImageError = false;
         showCoverLightbox = true;
-    }
-
-    function stepLightbox(delta: number) {
-        if (lightboxCovers.length <= 1) return;
-        lightboxIndex = (lightboxIndex + delta + lightboxCovers.length) % lightboxCovers.length;
     }
 
     function handleCoverLightboxKeydown(e: KeyboardEvent) {
@@ -137,14 +108,6 @@
             e.preventDefault();
             e.stopPropagation();
             showCoverLightbox = false;
-        } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            e.stopPropagation();
-            stepLightbox(-1);
-        } else if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            e.stopPropagation();
-            stepLightbox(1);
         }
     }
 
@@ -171,24 +134,7 @@
     let imagePreviewUrl: string = formData.cover_url || '';
     let fileInputRef: HTMLInputElement;
 
-    $: activePreviewUrl = hoveredCoverUrl || imagePreviewUrl;
     $: hasCover = Boolean(imagePreviewUrl || formData.cover_url || selectedImageFile);
-    $: lightboxCovers = (() => {
-        const list: string[] = [];
-        const add = (u?: string | null) => {
-            if (u && !list.includes(u)) list.push(u);
-        };
-        add(imagePreviewUrl);
-        for (const c of coverCandidates) add(c);
-        return list;
-    })();
-    $: if (lightboxIndex >= lightboxCovers.length) lightboxIndex = 0;
-    $: lightboxCurrentUrl = lightboxCovers[lightboxIndex] || '';
-    $: if (lightboxCurrentUrl !== undefined) {
-        lightboxImageLoaded = false;
-        lightboxImageError = false;
-    }
-    $: isLightboxCurrentSelected = Boolean(lightboxCurrentUrl) && lightboxCurrentUrl === imagePreviewUrl;
     $: isDirty = Boolean(selectedImageFile) || buildDirtySnapshot(formData) !== initialSnapshot;
 
     function trackLightboxImage(node: HTMLImageElement) {
@@ -388,7 +334,6 @@
         isLookingUp = true;
         fetchError = '';
         fetchSuccess = '';
-        hoveredCoverUrl = null;
         try {
             const queryParam = fetchId.trim();
 
@@ -403,7 +348,7 @@
             }
 
             const enabledGroups = $autofillGroups as AutofillFieldGroup[];
-            coverCandidates = !enabledGroups.includes('core')
+            modalCoverCandidates = !enabledGroups.includes('core')
                 ? []
                 : metadata.cover_candidates && metadata.cover_candidates.length > 0
                     ? metadata.cover_candidates
@@ -621,9 +566,9 @@
 
 <BarcodeScannerModal bind:isOpen={showBarcodeScanner} on:scan={handleBarcodeScanned} />
 <CameraCaptureModal bind:isOpen={showCameraCapture} on:capture={handleCameraCapture} />
-<AutofillCollisionModal bind:isOpen={showCollisionModal} mode={collisionModalMode} conflicts={currentConflicts} on:apply={handleApplyConflicts} />
+<AutofillCollisionModal bind:isOpen={showCollisionModal} mode={collisionModalMode} conflicts={currentConflicts} coverCandidates={modalCoverCandidates} on:apply={handleApplyConflicts} />
 
-{#if showCoverLightbox && lightboxCurrentUrl}
+{#if showCoverLightbox && imagePreviewUrl}
     <div class="cover-lightbox-backdrop" role="presentation" on:click|self={() => (showCoverLightbox = false)}>
         <div class="cover-lightbox-content" role="dialog" aria-modal="true" aria-label={$t.form.previewCover}>
             <button
@@ -634,65 +579,24 @@
             >
                 <X size={20} />
             </button>
-            <div class="cover-lightbox-stage">
-                {#if lightboxCovers.length > 1}
-                    <button
-                        type="button"
-                        class="cover-lightbox-nav"
-                        on:click={() => stepLightbox(-1)}
-                        aria-label={$t.form.previousCover}
-                    >
-                        <ChevronLeft size={24} />
-                    </button>
-                {/if}
-                <div class="cover-lightbox-frame">
-                    {#if !lightboxImageError}
-                        {#key lightboxCurrentUrl}
-                            <img
-                                use:trackLightboxImage
-                                class="cover-lightbox-img"
-                                class:loaded={lightboxImageLoaded}
-                                src={resolveCoverUrl(lightboxCurrentUrl)}
-                                alt={$t.form.coverPreviewAlt}
-                            />
-                        {/key}
-                        {#if !lightboxImageLoaded}
-                            <div class="cover-lightbox-loading" aria-hidden="true"></div>
-                        {/if}
-                    {:else}
-                        <div class="cover-lightbox-error">{$t.grid.noCover}</div>
+            <div class="cover-lightbox-frame" class:loading={!lightboxImageLoaded}>
+                {#if !lightboxImageError}
+                    {#key imagePreviewUrl}
+                        <img
+                            use:trackLightboxImage
+                            class="cover-lightbox-img"
+                            class:loaded={lightboxImageLoaded}
+                            src={resolveCoverUrl(imagePreviewUrl)}
+                            alt={$t.form.coverPreviewAlt}
+                        />
+                    {/key}
+                    {#if !lightboxImageLoaded}
+                        <div class="cover-lightbox-loading" aria-hidden="true"></div>
                     {/if}
-                </div>
-                {#if lightboxCovers.length > 1}
-                    <button
-                        type="button"
-                        class="cover-lightbox-nav"
-                        on:click={() => stepLightbox(1)}
-                        aria-label={$t.form.nextCover}
-                    >
-                        <ChevronRight size={24} />
-                    </button>
+                {:else}
+                    <div class="cover-lightbox-error">{$t.grid.noCover}</div>
                 {/if}
             </div>
-            {#if lightboxCovers.length > 1}
-                <div class="cover-lightbox-footer">
-                    <span class="cover-lightbox-counter">{lightboxIndex + 1} / {lightboxCovers.length}</span>
-                    {#if !isLightboxCurrentSelected}
-                        <button
-                            type="button"
-                            class="cover-lightbox-select"
-                            on:click={() => {
-                                selectCoverCandidate(lightboxCurrentUrl);
-                                showCoverLightbox = false;
-                            }}
-                        >
-                            {$t.form.useThisCover}
-                        </button>
-                    {:else}
-                        <span class="cover-lightbox-selected-badge">{$t.form.selectedCover}</span>
-                    {/if}
-                </div>
-            {/if}
         </div>
     </div>
 {/if}
@@ -713,7 +617,6 @@
     <div class="form-scroll-area">
         <div class="autofill-banner">
             <div class="autofill-header">
-                <Search size={18} />
                 <h4>{$t.form.autofillBannerTitle}</h4>
             </div>
             <p class="autofill-desc">{$t.form.autofillBannerDesc}</p>
@@ -742,10 +645,9 @@
                 />
                 <div class="smart-fetch-actions">
                     <button type="button" class="btn-scan" on:click={() => showBarcodeScanner = true} title={$t.form.scanBarcode}>
-                        <Camera size={18} /> {$t.form.scanBarcode}
+                        {$t.form.scanBarcode}
                     </button>
                     <button type="button" class="btn-autofill" on:click={handleAutoFill} disabled={isLookingUp || !fetchId}>
-                        <CloudDownload size={14} />
                         {isLookingUp ? $t.form.autofillLoading : $t.form.autofill}
                     </button>
                 </div>
@@ -757,7 +659,6 @@
             {/if}
             {#if duplicateBook}
                 <div class="duplicate-isbn-warning" role="status">
-                    <TriangleExclamationPoint size={14} />
                     <span>{$t.form.duplicateIsbnWarning(duplicateBook.title)}</span>
                 </div>
             {/if}
@@ -786,19 +687,19 @@
 
         <CollapsibleFieldset id="cover_image" sectionTitle={$t.form.coverImage}>
             <div class="cover-upload-container">
-                {#if activePreviewUrl}
+                {#if imagePreviewUrl}
                     <button
                         type="button"
                         class="cover-preview has-image interactive"
-                        on:click={() => openCoverLightbox(activePreviewUrl)}
+                        on:click={openCoverLightbox}
                         aria-label={$t.form.previewCover}
                         title={$t.form.previewCover}
                     >
-                        <BookCover src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+                        <BookCover src={imagePreviewUrl} alt={$t.form.coverPreviewAlt} objectFit="contain" />
                     </button>
                 {:else}
                     <div class="cover-preview">
-                        <BookCover src={activePreviewUrl} alt={$t.form.coverPreviewAlt} />
+                        <BookCover src={imagePreviewUrl} alt={$t.form.coverPreviewAlt} objectFit="contain" />
                     </div>
                 {/if}
                 <div class="cover-actions">
@@ -813,61 +714,37 @@
                     />
                     <div class="cover-buttons-row">
                         <button type="button" class="btn-secondary" on:click={triggerFileInput}>
-                            <CloudUpload size={16} /> {$t.form.selectFileOrCamera}
+                            {$t.form.selectFileOrCamera}
                         </button>
                         <button type="button" class="btn-secondary" on:click={() => showCameraCapture = true}>
-                            <Camera size={16} /> {$t.form.takePhoto}
+                            {$t.form.takePhoto}
                         </button>
                         {#if hasCover}
-                            <button type="button" class="btn-remove-cover" on:click={removeCover}>
-                                <Trash size={16} /> {$t.form.removeCover}
+                            <button
+                                type="button"
+                                class="btn-remove-cover"
+                                on:click={removeCover}
+                                title={$t.form.removeCover}
+                                aria-label={$t.form.removeCover}
+                            >
+                                <Trash size={16} />
                             </button>
                         {/if}
                     </div>
-                    <div class="input-row" style="width: 100%;" class:highlight-autofill={autoFilledFields.has('cover_url')}>
+                    <div class="input-row cover-url-field" class:highlight-autofill={autoFilledFields.has('cover_url')}>
                         <label for="cover_url_manual">{$t.form.externalUrl}</label>
-                        <input type="url" id="cover_url_manual" autocomplete="off" spellcheck="false" bind:value={formData.cover_url} on:input={() => { revokeLocalObjectUrl(); imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; if (fileInputRef) fileInputRef.value = ''; }} />
+                        <input
+                            type="url"
+                            id="cover_url_manual"
+                            placeholder="https://..."
+                            autocomplete="off"
+                            spellcheck="false"
+                            bind:value={formData.cover_url}
+                            on:input={() => { revokeLocalObjectUrl(); imagePreviewUrl = formData.cover_url || ''; selectedImageFile = undefined; if (fileInputRef) fileInputRef.value = ''; }}
+                        />
                     </div>
                 </div>
             </div>
-            {#if coverCandidates.length > 1}
-                <div class="cover-candidates-section">
-                    <div class="cover-candidates-header">
-                        <span class="cover-candidates-label">{$t.form.coverCandidatesLabel}</span>
-                        <button type="button" class="btn-open-gallery" on:click={() => openCoverLightbox()}>
-                            <ZoomIn size={14} /> {$t.form.previewCover}
-                        </button>
-                    </div>
-                    <div class="cover-candidates-strip">
-                        {#each coverCandidates as candidate, idx}
-                            <div class="cover-candidate-item">
-                                <button
-                                    type="button"
-                                    class="cover-candidate-btn"
-                                    class:selected={formData.cover_url === candidate && !selectedImageFile}
-                                    on:click={() => selectCoverCandidate(candidate)}
-                                    on:mouseenter={() => (hoveredCoverUrl = candidate)}
-                                    on:mouseleave={() => (hoveredCoverUrl = null)}
-                                    on:focus={() => (hoveredCoverUrl = candidate)}
-                                    on:blur={() => (hoveredCoverUrl = null)}
-                                    aria-label={$t.form.coverCandidateAlt(idx + 1)}
-                                >
-                                    <img src={candidate} alt={$t.form.coverCandidateAlt(idx + 1)} loading="lazy" />
-                                </button>
-                                <button
-                                    type="button"
-                                    class="cover-candidate-zoom"
-                                    on:click|stopPropagation={() => openCoverLightbox(candidate)}
-                                    aria-label={$t.form.zoomCover}
-                                    title={$t.form.zoomCover}
-                                >
-                                    <ZoomIn size={13} />
-                                </button>
-                            </div>
-                        {/each}
-                    </div>
-                </div>
-            {/if}
         </CollapsibleFieldset>
 
         <CollapsibleFieldset id="core_metadata" sectionTitle={$t.form.coreMetadata}>
@@ -1325,16 +1202,16 @@
     .cover-upload-container {
         display: flex;
         gap: 16px;
-        align-items: center;
-        background-color: var(--panel-bg);
-        padding: 12px;
-        border-radius: 6px;
-        border: 1px solid var(--border-color);
+        align-items: stretch;
+        background-color: transparent;
+        padding: 0;
+        border: none;
+        border-radius: 0;
     }
 
     .cover-preview {
-        width: 92px;
-        height: 138px;
+        width: 80px;
+        height: 120px;
         padding: 0;
         background-color: var(--bg-color);
         border-radius: 4px;
@@ -1364,46 +1241,57 @@
     .cover-actions {
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        justify-content: space-between;
+        gap: 12px;
         flex: 1;
-        align-items: flex-start;
+        min-width: 0;
         width: 100%;
     }
 
     .cover-buttons-row {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        align-items: center;
         gap: 8px;
         width: 100%;
     }
 
     .cover-buttons-row .btn-secondary {
-        flex: 1 1 120px;
-        justify-content: center;
-        padding: 8px;
-        font-size: 13px;
-    }
-
-    .btn-remove-cover {
+        flex: 1 1 0;
+        min-width: 0;
+        white-space: nowrap;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        padding: 8px 10px;
+        height: 36px;
+        padding: 0 10px;
         font-size: 13px;
-        font-weight: 500;
-        background-color: transparent;
-        color: var(--danger-color, #dc2626);
-        border: 1px solid #fca5a5;
+    }
+
+    .cover-url-field {
+        width: 100%;
+    }
+
+    .btn-remove-cover {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: color-mix(in srgb, var(--danger-color) 10%, var(--panel-bg));
+        color: var(--danger-color);
+        border: 1px solid color-mix(in srgb, var(--danger-color) 40%, var(--border-color));
         border-radius: 4px;
         cursor: pointer;
-        flex: 1 1 120px;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
+        flex: 0 0 auto;
+        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
     }
 
     .btn-remove-cover:hover {
-        background-color: #fef2f2;
-        border-color: #ef4444;
+        background-color: var(--danger-color);
+        border-color: var(--danger-color);
+        color: #ffffff;
     }
 
     .input-row {
@@ -1520,118 +1408,6 @@
         color: #92400e;
     }
 
-    .duplicate-isbn-warning :global(svg) {
-        flex-shrink: 0;
-        margin-top: 2px;
-    }
-
-    .cover-candidates-section {
-        margin-top: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .cover-candidates-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .cover-candidates-label {
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-muted);
-    }
-
-    .btn-open-gallery {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 4px 8px;
-        font-size: 12px;
-        font-weight: 500;
-        background: transparent;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        color: var(--text-main);
-        cursor: pointer;
-        transition: border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .btn-open-gallery:hover {
-        border-color: var(--primary-color);
-        color: var(--primary-color);
-    }
-
-    .cover-candidates-strip {
-        display: flex;
-        gap: 8px;
-        overflow-x: auto;
-        padding: 4px 2px 6px 2px;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .cover-candidate-item {
-        position: relative;
-        flex: 0 0 auto;
-    }
-
-    .cover-candidate-btn {
-        width: 72px;
-        height: 108px;
-        padding: 0;
-        border: 2px solid var(--border-color);
-        border-radius: 4px;
-        overflow: hidden;
-        background: var(--bg-color);
-        cursor: pointer;
-        display: block;
-        transition: border-color 0.15s ease, transform 0.15s ease;
-    }
-
-    .cover-candidate-btn:hover {
-        border-color: var(--primary-color);
-        transform: translateY(-1px);
-    }
-
-    .cover-candidate-btn.selected {
-        border-color: var(--primary-color);
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 25%, transparent);
-    }
-
-    .cover-candidate-btn img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-    }
-
-    .cover-candidate-zoom {
-        position: absolute;
-        top: 4px;
-        right: 4px;
-        width: 24px;
-        height: 24px;
-        padding: 0;
-        border-radius: 4px;
-        border: 1px solid rgba(15, 23, 42, 0.2);
-        background: rgba(15, 23, 42, 0.68);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        opacity: 0.88;
-        transition: opacity 0.15s ease, background-color 0.15s ease;
-    }
-
-    .cover-candidate-zoom:hover {
-        opacity: 1;
-        background: rgba(15, 23, 42, 0.9);
-    }
-
     .cover-lightbox-backdrop {
         position: fixed;
         inset: 0;
@@ -1655,32 +1431,28 @@
         gap: 14px;
     }
 
-    .cover-lightbox-stage {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-    }
-
     .cover-lightbox-frame {
         position: relative;
-        min-width: min(56vw, 240px);
-        min-height: min(44vh, 320px);
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 8px;
+        border-radius: 6px;
+        background: transparent;
+    }
+
+    .cover-lightbox-frame.loading {
+        min-width: 240px;
+        min-height: 320px;
         background: rgba(15, 23, 42, 0.45);
     }
 
     .cover-lightbox-img {
-        min-height: min(56vh, 480px);
-        max-height: min(74vh, 660px);
-        max-width: min(78vw, 520px);
+        max-height: 82vh;
+        max-width: min(86vw, 680px);
         width: auto;
         height: auto;
         object-fit: contain;
-        border-radius: 8px;
+        border-radius: 6px;
         box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
         display: block;
         background: transparent;
@@ -1712,68 +1484,6 @@
     @keyframes lightboxShimmer {
         0% { background-position: 200% 0; }
         100% { background-position: -200% 0; }
-    }
-
-    .cover-lightbox-nav {
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        background: rgba(15, 23, 42, 0.72);
-        color: #ffffff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .cover-lightbox-nav:hover {
-        background: rgba(15, 23, 42, 0.92);
-        border-color: rgba(255, 255, 255, 0.55);
-    }
-
-    .cover-lightbox-footer {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        flex-wrap: wrap;
-    }
-
-    .cover-lightbox-counter {
-        color: #f1f5f9;
-        font-size: 13px;
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .cover-lightbox-select {
-        padding: 8px 16px;
-        border-radius: 6px;
-        border: 1px solid var(--primary-color);
-        background: var(--primary-color);
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background-color 0.15s ease;
-    }
-
-    .cover-lightbox-select:hover {
-        background: var(--primary-hover);
-    }
-
-    .cover-lightbox-selected-badge {
-        padding: 6px 12px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        background: rgba(15, 23, 42, 0.65);
-        color: #e2e8f0;
-        font-size: 13px;
-        font-weight: 500;
     }
 
     .cover-lightbox-close {
@@ -1865,32 +1575,38 @@
         }
 
         .cover-preview {
+            width: 92px;
+            height: 138px;
             align-self: center;
         }
 
+        .cover-actions {
+            justify-content: flex-start;
+            gap: 12px;
+        }
+
         .cover-buttons-row {
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
         }
 
-        .cover-buttons-row .btn-secondary,
-        .btn-remove-cover {
+        .cover-buttons-row .btn-secondary {
+            height: 40px;
             min-height: 40px;
-            flex: 1 1 140px;
+            flex: 1 1 0;
+            min-width: 0;
+            white-space: nowrap;
+            padding: 0 10px;
         }
 
-        .cover-lightbox-stage {
-            gap: 8px;
+        .btn-remove-cover {
+            width: 40px;
+            height: 40px;
+            min-height: 40px;
         }
 
         .cover-lightbox-img {
-            min-height: min(44vh, 320px);
-            max-height: 60vh;
-            max-width: min(72vw, 276px);
-        }
-
-        .cover-lightbox-nav {
-            width: 36px;
-            height: 36px;
+            max-height: 72vh;
+            max-width: 84vw;
         }
 
         .cover-lightbox-close {

@@ -1,6 +1,5 @@
 <script lang="ts">
     import { dialogStore } from '#lib/stores/dialog';
-    import { TriangleExclamationPoint, Info } from '@lucide/svelte';
     import { t } from '#lib/i18n';
 
     function handleConfirm() {
@@ -40,13 +39,6 @@
     <div class="modal-backdrop" role="presentation" on:click|self={handleCancel}>
         <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1">
             <div class="modal-header" class:danger={$dialogStore.isDanger}>
-                <div class="icon-wrapper">
-                    {#if $dialogStore.isDanger}
-                        <TriangleExclamationPoint size={24} />
-                    {:else}
-                        <Info size={24} />
-                    {/if}
-                </div>
                 <h2>{$dialogStore.title}</h2>
             </div>
             
@@ -103,40 +95,25 @@
     }
 
     .modal-header {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        padding: 24px 24px 8px 24px;
-        text-align: center;
-    }
-
-    .icon-wrapper {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background-color: var(--secondary-color, #f0f9ff);
-        color: var(--primary-color, #0ea5e9);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        margin-bottom: 16px;
-    }
-
-    .modal-header.danger .icon-wrapper {
-        background-color: #fef2f2;
-        color: #ef4444;
+        display: block;
+        padding: 20px 22px 8px 22px;
+        text-align: left;
     }
 
     .modal-header h2 {
         margin: 0;
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 600;
         color: var(--text-main, #0f172a);
     }
 
+    .modal-header.danger h2 {
+        color: var(--danger-color, #dc2626);
+    }
+
     .modal-body {
-        padding: 0 24px 24px 24px;
-        text-align: center;
+        padding: 0 22px 20px 22px;
+        text-align: left;
     }
 
     .modal-body p {
@@ -148,21 +125,27 @@
 
     .modal-footer {
         display: flex;
-        gap: 12px;
-        padding: 16px 24px;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 22px;
         background-color: var(--bg-color, #f8fafc);
         border-top: 1px solid var(--border-color, #e2e8f0);
     }
 
     button {
-        flex: 1;
-        padding: 10px 16px;
+        padding: 8px 16px;
         border-radius: 6px;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 500;
         cursor: pointer;
         transition: all 0.2s;
         border: none;
+    }
+
+    @media (max-width: 640px) {
+        .modal-footer button {
+            flex: 1;
+        }
     }
 
     .btn-cancel {

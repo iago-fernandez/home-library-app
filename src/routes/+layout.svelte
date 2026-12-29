@@ -10,7 +10,7 @@
         hydratePreferencesFromLogin,
         setLoginSyncGuard
     } from '#lib/stores/preferencesSync';
-    import { Eye, EyeOff, Palette, CircleExclamationPoint } from '@lucide/svelte';
+    import { Eye, EyeOff, Palette } from '@lucide/svelte';
     import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 
     onMount(() => {
@@ -181,7 +181,6 @@
 
                 {#if errorMsg}
                     <div class="gateway-error">
-                        <CircleExclamationPoint size={18} style="flex-shrink: 0;" />
                         <span>{errorMsg}</span>
                     </div>
                 {/if}
