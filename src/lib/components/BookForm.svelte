@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onDestroy } from 'svelte';
     import type { CreateBookPayload, Book } from '#lib/types/book';
     import { t, locale } from '#lib/i18n';
     import CollapsibleFieldset from './CollapsibleFieldset.svelte';
@@ -34,8 +34,7 @@
 
     export let initialData: Book | null = null;
     export let onCancel: () => void;
-    export let onSubmit: (payload: CreateBookPayload, imageFile?: File, scanNext?: boolean) => void;
-    export let autoOpenScanner: boolean = false;
+    export let onSubmit: (payload: CreateBookPayload, imageFile?: File) => void;
     export let isDirty: boolean = false;
     export let isSaving: boolean = false;
 
@@ -56,12 +55,6 @@
     let collisionModalMode: 'conflicts' | 'review' = 'conflicts';
     let currentConflicts: any[] = [];
     let autoFilledFields = new Set<string>();
-
-    onMount(() => {
-        if (autoOpenScanner && !initialData) {
-            showBarcodeScanner = true;
-        }
-    });
 
     onDestroy(() => {
         if (localObjectUrl) {
@@ -569,13 +562,13 @@
         fileInputRef.click();
     }
 
-    export function submitForm(scanNext: boolean = false): boolean {
+    export function submitForm(): boolean {
         if (validateForm()) {
             const imageFile = selectedImageFile;
             selectedImageFile = undefined;
             initialSnapshot = buildDirtySnapshot(formData);
             isDirty = false;
-            onSubmit(formData as CreateBookPayload, imageFile, scanNext);
+            onSubmit(formData as CreateBookPayload, imageFile);
             return true;
         }
         const firstError = document.querySelector('.input-row.error');
@@ -585,8 +578,8 @@
         return false;
     }
 
-    function handleSubmit(scanNext: boolean = false) {
-        submitForm(scanNext);
+    function handleSubmit() {
+        submitForm();
     }
 
     function handleInput(event: Event) {
@@ -707,17 +700,12 @@
 <form class="book-form" autocomplete="off" novalidate on:submit|preventDefault={() => {
     const active = document.activeElement as HTMLElement | null;
     if (active?.id === 'smart_fetch_input' || active?.classList.contains('chip-input')) return;
-    handleSubmit(false);
+    handleSubmit();
 }} on:input={handleInput} use:clearHighlightOnInteraction>
     <div class="form-header">
         <h3>{initialData ? $t.form.editBook : $t.form.addNewBook}</h3>
         <div class="header-actions">
             <button type="button" class="btn-cancel" on:click={onCancel}>{$t.common.cancel}</button>
-            {#if !initialData}
-                <button type="button" class="btn-save-scan" on:click={() => handleSubmit(true)} disabled={isSaving}>
-                    <Camera size={14} /> {isSaving ? $t.form.saving : $t.form.saveAndScanNext}
-                </button>
-            {/if}
             <button type="submit" class="btn-submit" disabled={isSaving}>{isSaving ? $t.form.saving : $t.common.save}</button>
         </div>
     </div>
@@ -1207,23 +1195,6 @@
         color: #ffffff;
         border-color: var(--primary-color);
         font-weight: 500;
-    }
-
-    .btn-save-scan {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background-color: var(--button-bg);
-        color: var(--text-main);
-        border: 1px solid var(--button-border);
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
-    .btn-save-scan:hover {
-        background-color: var(--bg-color);
-        border-color: var(--primary-color);
-        color: var(--primary-color);
     }
 
     .btn-secondary {

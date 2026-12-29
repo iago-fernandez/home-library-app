@@ -491,7 +491,10 @@
 
     .modal-container {
         background: var(--panel-bg);
-        width: 750px;
+        width: min(960px, 92vw);
+        max-height: 86vh;
+        display: flex;
+        flex-direction: column;
         border-radius: 12px;
         box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
         overflow: hidden;
@@ -524,7 +527,8 @@
 
     .modal-body {
         display: flex;
-        height: 550px;
+        height: min(660px, calc(86vh - 60px));
+        min-height: 0;
     }
 
     .settings-nav {

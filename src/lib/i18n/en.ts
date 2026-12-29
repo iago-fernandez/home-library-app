@@ -277,7 +277,6 @@ export const en: TranslationDictionary = {
         applySelected: 'Apply Selected',
         fetchSuccess: 'Metadata retrieved successfully.',
         duplicateIsbnWarning: (title) => `A book with this ISBN is already in this library: "${title}".`,
-        saveAndScanNext: 'Save and Scan',
         coverCandidatesLabel: 'Available covers',
         coverCandidateAlt: (index) => `Cover option ${index}`,
         previewCover: 'Preview cover',

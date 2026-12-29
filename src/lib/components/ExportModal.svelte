@@ -247,10 +247,9 @@
 
     .modal-content {
         background: var(--panel-bg);
-        width: 900px;
-        max-width: 95vw;
-        height: 80vh;
-        border-radius: 8px;
+        width: min(960px, 92vw);
+        height: min(720px, 86vh);
+        border-radius: 12px;
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 25px rgba(0,0,0,0.2);

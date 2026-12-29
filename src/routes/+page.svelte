@@ -262,7 +262,7 @@
       try {
         const ok = activePanel === 'batchEdit'
           ? batchEditFormRef?.submitForm(false) ?? false
-          : bookFormRef?.submitForm(false) ?? false;
+          : bookFormRef?.submitForm() ?? false;
         if (ok) {
           isFormDirty = false;
           return 'saved';
@@ -484,9 +484,6 @@
     }
   }
 
-  let addBookFormKey = 0;
-  let autoOpenScannerOnAdd = false;
-
   async function importCoverInBackground(bookId: string, url: string) {
     try {
       const uploadResponse = await apiClient.importCoverFromUrl(url);
@@ -496,7 +493,7 @@
     }
   }
 
-  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File, scanNext = false) {
+  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File) {
     if (isSubmitting) return;
     isSubmitting = true;
 
@@ -522,7 +519,6 @@
         }
         if (closeAfterSave && editingBookId === targetEditId) {
           isFormDirty = false;
-          autoOpenScannerOnAdd = false;
           editingBookId = null;
           activePanel = 'actions';
         }
@@ -530,29 +526,17 @@
         if ($libraryStore.activeLibraryId) {
           payload.library_id = $libraryStore.activeLibraryId;
         }
-        if (scanNext) {
-          const created = await bookStore.addBook(payload);
+        if (closeAfterSave) {
+          isFormDirty = false;
+          activePanel = 'actions';
+        }
+        bookStore.addBook(payload).then((created) => {
           if (externalCoverUrl) {
             void importCoverInBackground(created.id, externalCoverUrl);
           }
-          isFormDirty = false;
-          addBookFormKey += 1;
-          autoOpenScannerOnAdd = true;
-          activePanel = 'addBook';
-        } else {
-          if (closeAfterSave) {
-            isFormDirty = false;
-            autoOpenScannerOnAdd = false;
-            activePanel = 'actions';
-          }
-          bookStore.addBook(payload).then((created) => {
-            if (externalCoverUrl) {
-              void importCoverInBackground(created.id, externalCoverUrl);
-            }
-          }).catch(e => {
-            console.error('Failed to add book', e);
-          });
-        }
+        }).catch(e => {
+          console.error('Failed to add book', e);
+        });
       }
     } catch (error) {
       console.error(error);
@@ -1106,14 +1090,13 @@
         </div>
       {:else if activePanel === 'addBook' || activePanel === 'editBook'}
         <div class="panel-content">
-          {#key activePanel === 'addBook' ? `add-${addBookFormKey}` : `edit-${editingBookId || ''}`}
+          {#key activePanel === 'addBook' ? 'add' : `edit-${editingBookId || ''}`}
             <BookForm
               bind:this={bookFormRef}
               bind:isDirty={isFormDirty}
               isSaving={isSubmitting}
               initialData={activePanel === 'editBook' ? ($bookStore.find(b => b.id === editingBookId) || null) : null}
-              autoOpenScanner={activePanel === 'addBook' && autoOpenScannerOnAdd}
-              onCancel={() => { autoOpenScannerOnAdd = false; void handleFormCancel(); }}
+              onCancel={handleFormCancel}
               onSubmit={handleFormSubmit}
             />
           {/key}

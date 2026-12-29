@@ -173,11 +173,10 @@
     .modal-container.user-guide-modal {
         background-color: var(--panel-bg);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
+        border-radius: 12px;
         width: 100%;
-        max-width: 900px;
-        height: 85vh;
-        max-height: 800px;
+        max-width: min(960px, 92vw);
+        height: min(720px, 86vh);
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);

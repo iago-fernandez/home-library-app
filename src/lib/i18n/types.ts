@@ -209,7 +209,6 @@ export interface TranslationDictionary {
         fetchErrorNetwork: string;
         fetchSuccess: string;
         duplicateIsbnWarning: (title: string) => string;
-        saveAndScanNext: string;
         coverCandidatesLabel: string;
         coverCandidateAlt: (index: number) => string;
         previewCover: string;

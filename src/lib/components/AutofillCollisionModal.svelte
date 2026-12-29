@@ -72,7 +72,7 @@
                                         <input type="checkbox" bind:checked={conflict.apply} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
-                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current || $t.common.empty}</span></td>
+                                    <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{isEmptyValue(conflict.current) ? $t.common.empty : (Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current)}</span></td>
                                     <td class="new-val" data-label={$t.form.colFetched}>{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
                                 </tr>
                             {/each}
@@ -110,9 +110,9 @@
 
     .modal-content {
         background-color: var(--panel-bg);
-        border-radius: 8px;
+        border-radius: 12px;
         width: 100%;
-        max-width: 600px;
+        max-width: min(860px, 92vw);
         max-height: 90vh;
         display: flex;
         flex-direction: column;
@@ -295,6 +295,28 @@
         .modal-footer button {
             flex: 1;
             justify-content: center;
+        }
+    }
+
+    @media (min-width: 641px) {
+        .conflict-table {
+            table-layout: fixed;
+        }
+
+        .conflict-table th:nth-child(1) {
+            width: 44px;
+        }
+
+        .conflict-table th:nth-child(2) {
+            width: 20%;
+        }
+
+        .conflict-table th:nth-child(3) {
+            width: 34%;
+        }
+
+        .conflict-table th:nth-child(4) {
+            width: calc(46% - 44px);
         }
     }
 

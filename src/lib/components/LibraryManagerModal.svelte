@@ -858,10 +858,8 @@
     .modal-content {
         background: var(--panel-bg);
         color: var(--text-main);
-        width: 840px;
-        max-width: 95vw;
-        height: 620px;
-        max-height: 90vh;
+        width: min(960px, 92vw);
+        height: min(700px, 86vh);
         border-radius: 12px;
         border: 1px solid var(--border-color);
         display: flex;

@@ -122,7 +122,7 @@
     }
     .modal-content {
         background: var(--panel-bg, #fff); color: var(--text-main, #333);
-        width: 450px; max-width: 95vw; border-radius: 8px;
+        width: min(520px, 92vw); border-radius: 12px;
         display: flex; flex-direction: column; overflow: hidden;
         box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }
