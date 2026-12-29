@@ -205,13 +205,11 @@ function createBookStore() {
     let currentRequestId = 0;
     const isSyncing = writable<boolean>(false);
 
-    // The derived store applies filters and sorting locally!
     const derivedBooks = derived(
         [rawBooks, filterQuery, sortParam, orderParam],
         ([$rawBooks, $filterQuery, $sortParam, $orderParam]) => {
             let result = $rawBooks;
             
-            // 1. Filter
             if ($filterQuery) {
                 try {
                     const ast = JSON.parse($filterQuery);
@@ -221,7 +219,6 @@ function createBookStore() {
                 }
             }
             
-            // 2. Sort
             if ($sortParam && $orderParam) {
                 result = sortBooks(result, $sortParam, $orderParam);
             }
@@ -231,6 +228,29 @@ function createBookStore() {
     );
     
     const totalBooks = derived(derivedBooks, $derivedBooks => $derivedBooks.length);
+
+    function replaceBookInStore(id: string, replacement: Book) {
+        rawBooks.update(books => {
+            const index = books.findIndex(b => b.id === id);
+            if (index === -1) return books;
+            const next = [...books];
+            next[index] = replacement;
+            return next;
+        });
+    }
+
+    function applyOptimisticBookPatch(id: string, patch: Partial<Book>): Book | undefined {
+        let previousBook: Book | undefined;
+        rawBooks.update(books => {
+            const index = books.findIndex(b => b.id === id);
+            if (index === -1) return books;
+            previousBook = books[index];
+            const next = [...books];
+            next[index] = { ...previousBook, ...patch };
+            return next;
+        });
+        return previousBook;
+    }
 
     return {
         subscribe: derivedBooks.subscribe,
@@ -335,11 +355,6 @@ function createBookStore() {
             }
         },
 
-        resetAndLoad: async () => {
-            // Local-first architecture doesn't need to refetch on sort/filter!
-            // The derived store handles it automatically in 0ms!
-        },
-
         purge: () => {
             currentRequestId += 1;
             rawBooks.set([]);
@@ -382,128 +397,43 @@ function createBookStore() {
         },
 
         updateBook: async (id: string, payload: CreateBookPayload) => {
-            let previousBook: Book | undefined;
             const safePayload = sanitizeBookPayload(payload);
             const coverClear = payload.cover_url === '' ? { cover_url: '' } : {};
-            rawBooks.update(books => {
-                const index = books.findIndex(b => b.id === id);
-                if (index !== -1) {
-                    previousBook = books[index];
-                    const updated = [...books];
-                    updated[index] = { ...previousBook, ...payload, ...safePayload, ...coverClear };
-                    return updated;
-                }
-                return books;
-            });
+            const previousBook = applyOptimisticBookPatch(id, { ...payload, ...safePayload, ...coverClear });
 
             try {
                 const updatedBook = await apiClient.updateBook(id, payload);
-                rawBooks.update(books => {
-                    const index = books.findIndex(b => b.id === id);
-                    if (index !== -1) {
-                        const newBooks = [...books];
-                        newBooks[index] = updatedBook;
-                        return newBooks;
-                    }
-                    return books;
-                });
+                replaceBookInStore(id, updatedBook);
             } catch (error) {
                 console.error(error);
-                if (previousBook) {
-                    rawBooks.update(books => {
-                        const index = books.findIndex(b => b.id === id);
-                        if (index !== -1) {
-                            const rb = [...books];
-                            rb[index] = previousBook as Book;
-                            return rb;
-                        }
-                        return books;
-                    });
-                }
+                if (previousBook) replaceBookInStore(id, previousBook);
                 throw error;
             }
         },
 
         patchBook: async (id: string, payload: Record<string, any>) => {
-            let previousBook: Book | undefined;
-            rawBooks.update(books => {
-                const index = books.findIndex(b => b.id === id);
-                if (index !== -1) {
-                    previousBook = books[index];
-                    const updated = [...books];
-                    updated[index] = { ...previousBook, ...payload };
-                    return updated;
-                }
-                return books;
-            });
+            const previousBook = applyOptimisticBookPatch(id, payload);
 
             try {
                 const updatedBook = await apiClient.patchBook(id, payload);
-                rawBooks.update(books => {
-                    const index = books.findIndex(b => b.id === id);
-                    if (index !== -1) {
-                        const newBooks = [...books];
-                        newBooks[index] = updatedBook;
-                        return newBooks;
-                    }
-                    return books;
-                });
+                replaceBookInStore(id, updatedBook);
             } catch (error) {
-                if (previousBook) {
-                    rawBooks.update(books => {
-                        const index = books.findIndex(b => b.id === id);
-                        if (index !== -1) {
-                            const rb = [...books];
-                            rb[index] = previousBook as Book;
-                            return rb;
-                        }
-                        return books;
-                    });
-                }
+                if (previousBook) replaceBookInStore(id, previousBook);
                 throw error;
             }
         },
 
         updateBooksBatch: async (ids: string[], payload: Record<string, any>) => {
-            const promises = ids.map(id => {
-                let previousBook: Book | undefined;
-                rawBooks.update(books => {
-                    const index = books.findIndex(b => b.id === id);
-                    if (index !== -1) {
-                        previousBook = books[index];
-                        const updated = [...books];
-                        updated[index] = { ...previousBook, ...payload };
-                        return updated;
-                    }
-                    return books;
-                });
-                
-                return apiClient.patchBook(id, payload).then(updatedBook => {
-                    rawBooks.update(books => {
-                        const index = books.findIndex(b => b.id === id);
-                        if (index !== -1) {
-                            const newBooks = [...books];
-                            newBooks[index] = updatedBook;
-                            return newBooks;
-                        }
-                        return books;
-                    });
-                }).catch(error => {
-                    if (previousBook) {
-                        rawBooks.update(books => {
-                            const index = books.findIndex(b => b.id === id);
-                            if (index !== -1) {
-                                const rb = [...books];
-                                rb[index] = previousBook as Book;
-                                return rb;
-                            }
-                            return books;
-                        });
-                    }
+            await Promise.all(ids.map(async (id) => {
+                const previousBook = applyOptimisticBookPatch(id, payload);
+                try {
+                    const updatedBook = await apiClient.patchBook(id, payload);
+                    replaceBookInStore(id, updatedBook);
+                } catch (error) {
+                    if (previousBook) replaceBookInStore(id, previousBook);
                     throw error;
-                });
-            });
-            await Promise.all(promises);
+                }
+            }));
         },
 
         deleteBook: async (id: string) => {

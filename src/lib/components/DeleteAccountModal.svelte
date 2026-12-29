@@ -1,7 +1,7 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
     import { createEventDispatcher, onMount } from 'svelte';
-    import { AlertTriangle, X } from 'lucide-svelte';
+    import { X } from '@lucide/svelte';
 
     export let error: string = '';
     
@@ -37,9 +37,6 @@
 <div class="modal-backdrop" role="presentation" on:click|self={handleCancel}>
     <div class="modal-container compact-modal" role="dialog" aria-modal="true" tabindex="-1">
         <div class="modal-header">
-            <div class="icon-wrapper">
-                <AlertTriangle size={24} />
-            </div>
             <h2>{$t.settings.dangerZone}</h2>
             <button type="button" class="btn-close" on:click={handleCancel} aria-label={$t.common.close}><X size={20} /></button>
         </div>
@@ -106,17 +103,13 @@
 
     .modal-header {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        padding: 24px 24px 8px 24px;
-        text-align: center;
-        position: relative;
+        justify-content: space-between;
+        padding: 18px 22px 10px 22px;
+        text-align: left;
     }
 
     .btn-close {
-        position: absolute;
-        top: 12px;
-        right: 12px;
         background: transparent;
         border: none;
         color: var(--text-muted);
@@ -133,28 +126,16 @@
         color: var(--text-main);
     }
 
-    .icon-wrapper {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background-color: #fef2f2;
-        color: #ef4444;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        margin-bottom: 16px;
-    }
-
     .modal-header h2 {
         margin: 0;
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 600;
-        color: var(--text-main);
+        color: var(--danger-color, #dc2626);
     }
 
     .modal-body {
-        padding: 0 24px 24px 24px;
-        text-align: center;
+        padding: 0 22px 20px 22px;
+        text-align: left;
     }
 
     .modal-body p {
@@ -191,21 +172,27 @@
 
     .modal-footer {
         display: flex;
-        gap: 12px;
-        padding: 16px 24px;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 14px 22px;
         background-color: var(--bg-color);
         border-top: 1px solid var(--border-color);
     }
 
     .modal-footer button {
-        flex: 1;
-        padding: 10px 16px;
+        padding: 8px 16px;
         border-radius: 6px;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 500;
         cursor: pointer;
         transition: all 0.2s;
         border: none;
+    }
+
+    @media (max-width: 640px) {
+        .modal-footer button {
+            flex: 1;
+        }
     }
 
     .btn-cancel {

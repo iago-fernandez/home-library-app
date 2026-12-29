@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
+    import { Settings2, ArrowDownAZ, ArrowUpAZ, Search, ChevronUp, ChevronDown, X, CaseSensitive } from '@lucide/svelte';
     import { bookStore } from '#lib/stores/book';
     import { canEditActiveLibrary } from '#lib/stores/library';
     import { t, locale } from '#lib/i18n';
@@ -15,7 +15,6 @@
         type SortingState
     } from 'tanstack-table-8-svelte-5';
     import { createEventDispatcher, onMount, afterUpdate, tick } from 'svelte';
-    import { Search, ChevronUp, ChevronDown, X, CaseSensitive } from 'lucide-svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { formatDate } from '#lib/utils/date';
     import { apiClient } from '#lib/api/client';
@@ -647,9 +646,9 @@
                     {/if}
                 </div>
             {:else}
+                {#if $bookStore.length > 0}
                 <div class="grid-table-inner" style="min-width: 100%; width: {$table.getTotalSize()}px; padding-right: 36px; box-sizing: content-box;">
-                    {#if $bookStore.length > 0}
-                        <div class="virtual-inner" style="height: {$virtualizer.getTotalSize()}px; position: relative;">
+                    <div class="virtual-inner" style="height: {$virtualizer.getTotalSize()}px; position: relative;">
                             {#each virtualItems as virtualRow (virtualRow.index)}
                             {@const row = $table.getRowModel().rows[virtualRow.index]}
                         {#if row}
@@ -677,7 +676,7 @@
                                                 <div class="row-cover-placeholder"></div>
                                             {/if}
                                         {:else}
-                                            <svelte:component this={flexRender(cell.column.columnDef.cell, cell.getContext())} />
+                                            <span class="cell-text"><svelte:component this={flexRender(cell.column.columnDef.cell, cell.getContext())} /></span>
                                         {/if}
                                     </div>
                                 {/each}
@@ -690,9 +689,9 @@
                             </div>
                         {/if}
                     {/each}
+                    </div>
                 </div>
-                    {/if}
-                </div>
+                {/if}
             {/if}
         </div>
     </div>
@@ -872,6 +871,13 @@
         display: flex;
         align-items: center;
         outline: none;
+    }
+
+    .cell-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
     }
     
     .cell.is-editing {

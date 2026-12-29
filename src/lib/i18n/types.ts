@@ -22,6 +22,7 @@ export interface TranslationDictionary {
         clear: string;
         search: string;
         selected: string;
+        selectedSingular: string;
         refresh: string;
         toggleLanguage: string;
         reset: string;
@@ -209,8 +210,6 @@ export interface TranslationDictionary {
         fetchErrorNetwork: string;
         fetchSuccess: string;
         duplicateIsbnWarning: (title: string) => string;
-        saveAndScanNext: string;
-        coverCandidatesLabel: string;
         coverCandidateAlt: (index: number) => string;
         previewCover: string;
         removeCover: string;
@@ -308,6 +307,7 @@ export interface TranslationDictionary {
         metadataSourcesDesc: string;
         autofillSettings: string;
         autofillGroupsDesc: string;
+        autofillReviewSection: string;
         autofillReviewAlways: string;
         autofillReviewAlwaysHint: string;
         disabled: string;

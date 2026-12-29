@@ -6,7 +6,7 @@
     import ColumnSettings from './ColumnSettings.svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { zoomLevel, activeTheme, appThemes, activeShortcuts, autocompleteLimit, activeDateFormat, metadataProviders, availableMetadataProviders, autofillGroups, availableAutofillGroups, autofillReviewAlways } from '#lib/stores/preferences';
-    import { X, User, Sliders, Layout, Keyboard, RotateCcw } from 'lucide-svelte';
+    import { X, User, SlidersVertical, PanelsTopLeft, RotateCcw, Check } from '@lucide/svelte';
     import DeleteAccountModal from './DeleteAccountModal.svelte';
 
     export let onClose: () => void;
@@ -77,6 +77,16 @@
         } catch (e: any) {
             deleteError = $t.settings.invalidPassword;
         }
+    }
+
+    function getThemeLabel(key: string, fallback: string): string {
+        if (key === 'sky') return $t.settings.themeSky;
+        if (key === 'emerald') return $t.settings.themeEmerald;
+        if (key === 'amethyst') return $t.settings.themeAmethyst;
+        if (key === 'slate') return $t.settings.themeSlate;
+        if (key === 'teal') return $t.settings.themeTeal;
+        if (key === 'amber') return $t.settings.themeAmber;
+        return fallback;
     }
 
     function scrollToSection(id: string) {
@@ -156,7 +166,7 @@
             <nav class="settings-nav">
                 <div class="nav-section">
                     <button class="accordion-header" class:active={activeTab === 'preferences'} on:click={() => activeTab = 'preferences'}>
-                        <Sliders size={18} />
+                        <SlidersVertical size={18} />
                         {$t.settings.preferencesTab}
                     </button>
                     {#if activeTab === 'preferences'}
@@ -175,7 +185,7 @@
 
                 <div class="nav-section">
                     <button class="accordion-header" class:active={activeTab === 'workspace'} on:click={() => activeTab = 'workspace'}>
-                        <Layout size={18} />
+                        <PanelsTopLeft size={18} />
                         {$t.settings.workspaceTab}
                     </button>
                 </div>
@@ -250,24 +260,27 @@
 
                             <div id="sec-theme" class="setting-group">
                                 <div class="form-group">
-                                    <h3 class="section-title" style="margin-bottom: 12px;">{$t.settings.theme}</h3>
-                                    <div class="theme-grid">
+                                    <div class="group-header theme-header">
+                                        <h3 class="section-title" style="margin-bottom: 0;">{$t.settings.theme}</h3>
+                                        <span class="theme-active-name">{getThemeLabel($activeTheme, appThemes[$activeTheme as keyof typeof appThemes]?.name || '')}</span>
+                                    </div>
+                                    <div class="theme-swatches" role="radiogroup" aria-label={$t.settings.theme}>
                                         {#each Object.entries(appThemes) as [key, theme]}
-                                            <button 
-                                                class="theme-card" 
+                                            {@const label = getThemeLabel(key, theme.name)}
+                                            <button
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={$activeTheme === key}
+                                                aria-label={label}
+                                                title={label}
+                                                class="theme-swatch"
                                                 class:selected={$activeTheme === key}
                                                 on:click={() => activeTheme.set(key)}
                                                 style="--preview-color: {theme.primary}"
                                             >
-                                                <div class="color-preview"></div>
-                                                <span>{
-                                                    key === 'sky' ? $t.settings.themeSky :
-                                                    key === 'emerald' ? $t.settings.themeEmerald :
-                                                    key === 'amethyst' ? $t.settings.themeAmethyst :
-                                                    key === 'slate' ? $t.settings.themeSlate :
-                                                    key === 'teal' ? $t.settings.themeTeal :
-                                                    key === 'amber' ? $t.settings.themeAmber : theme.name
-                                                }</span>
+                                                {#if $activeTheme === key}
+                                                    <Check size={14} strokeWidth={2.5} />
+                                                {/if}
                                             </button>
                                         {/each}
                                     </div>
@@ -379,14 +392,19 @@
                                         </label>
                                     {/each}
                                 </div>
-                                <label class="provider-toggle" class:enabled={$autofillReviewAlways} style="margin-top: 12px;">
-                                    <input
-                                        type="checkbox"
-                                        bind:checked={$autofillReviewAlways}
-                                    />
-                                    <span>{$t.settings.autofillReviewAlways}</span>
-                                </label>
-                                <p class="setting-hint" style="margin-top: 6px; margin-bottom: 0;">{$t.settings.autofillReviewAlwaysHint}</p>
+                                <div class="autofill-review-subsection">
+                                    <h4 class="subsection-title">{$t.settings.autofillReviewSection}</h4>
+                                    <div class="provider-grid">
+                                        <label class="provider-toggle" class:enabled={$autofillReviewAlways}>
+                                            <input
+                                                type="checkbox"
+                                                bind:checked={$autofillReviewAlways}
+                                            />
+                                            <span>{$t.settings.autofillReviewAlways}</span>
+                                        </label>
+                                    </div>
+                                    <p class="setting-hint" style="margin-top: 8px; margin-bottom: 0;">{$t.settings.autofillReviewAlwaysHint}</p>
+                                </div>
                             </div>
 
                             <div id="sec-shortcuts" class="setting-group">
@@ -491,7 +509,10 @@
 
     .modal-container {
         background: var(--panel-bg);
-        width: 750px;
+        width: min(960px, 92vw);
+        max-height: 86vh;
+        display: flex;
+        flex-direction: column;
         border-radius: 12px;
         box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
         overflow: hidden;
@@ -524,7 +545,8 @@
 
     .modal-body {
         display: flex;
-        height: 550px;
+        height: min(660px, calc(86vh - 60px));
+        min-height: 0;
     }
 
     .settings-nav {
@@ -732,25 +754,51 @@
         color: var(--primary-color);
     }
 
-    .theme-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
+    .theme-header {
+        margin-bottom: 12px;
         gap: 12px;
     }
-    .theme-card {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        padding: 12px;
-        background: var(--bg-color);
-        border: 2px solid transparent;
-        transition: all 0.2s ease;
-        border-radius: 8px;
-        cursor: pointer;
+    .theme-active-name {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
     }
-    .theme-card.selected { border-color: var(--primary-color); }
-    .color-preview { width: 32px; height: 32px; border-radius: 50%; background-color: var(--preview-color); }
+    .theme-swatches {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding-top: 4px;
+    }
+    .theme-swatch {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        padding: 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--preview-color);
+        color: #ffffff;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .theme-swatch:hover {
+        transform: scale(1.08);
+    }
+    .theme-swatch.selected {
+        box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--preview-color);
+    }
+    .autofill-review-subsection {
+        margin-top: 20px;
+    }
+    .subsection-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+        margin: 0 0 6px 0;
+    }
 
     .zoom-hints {
         display: flex;
@@ -893,20 +941,22 @@
     .provider-grid {
         display: flex;
         flex-direction: column;
-        border-top: 1px solid var(--border-color);
+        gap: 4px;
     }
 
     .provider-toggle {
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 10px 4px;
-        border-bottom: 1px solid var(--border-color);
+        padding: 6px 8px;
+        margin: 0 -8px;
+        border-radius: 6px;
         background: transparent;
         color: var(--text-main);
         font-size: 13px;
         font-weight: 400;
         cursor: pointer;
+        transition: background-color 0.15s ease;
     }
 
     .provider-toggle:hover {

@@ -3,7 +3,7 @@
     import { canEditActiveLibrary } from '#lib/stores/library';
     import { activeMosaicAttributes, zoomLevel } from '#lib/stores/preferences';
     import BookCover from './BookCover.svelte';
-    import { Search, ChevronUp, ChevronDown, X, CaseSensitive, Settings2, ArrowDownAZ, ArrowUpAZ } from 'lucide-svelte';
+    import { Search, ChevronUp, ChevronDown, X, CaseSensitive, Settings2, ArrowDownAZ, ArrowUpAZ } from '@lucide/svelte';
     import DropdownSelect from './DropdownSelect.svelte';
     import { t, locale } from '#lib/i18n';
     import { activeColumns, availableColumns, activeDateFormat } from '#lib/stores/preferences';

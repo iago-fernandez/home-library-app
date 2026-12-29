@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
-    import { CameraOff } from 'lucide-svelte';
+    import { CameraOff } from '@lucide/svelte';
 
     export let src: string | null | undefined;
     export let alt: string = '';
@@ -18,7 +18,7 @@
 
     function getCoverUrl(path: string | null | undefined): string | null {
         if (!path) return null;
-        if (path.startsWith('http')) return path;
+        if (path.startsWith('http') || path.startsWith('blob:') || path.startsWith('data:')) return path;
 
         const cleanPath = path.startsWith('/') ? path : `/${path}`;
         let baseUrl = import.meta.env.VITE_API_URL || '';

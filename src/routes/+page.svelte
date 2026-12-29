@@ -17,7 +17,7 @@
   import { libraryStore, activeLibrary, canEditActiveLibrary } from '#lib/stores/library';
   import { dialogStore } from '#lib/stores/dialog';
   import type { CreateBookPayload } from '#lib/types/book';
-  import { Plus, Pencil, Trash2, Filter, Settings, X, Search, CheckSquare, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from 'lucide-svelte';
+  import { Plus, Pencil, Trash, Funnel, Settings, X, Search, SquareCheckBig, Download, Table, LayoutGrid, Library, Minus, RotateCcw, FolderOutput, Menu, BookOpen, LogOut } from '@lucide/svelte';
 
   let activePanel: 'actions' | 'addBook' | 'editBook' | 'filter' | 'batchEdit' = 'actions';
   let showExportModal = false;
@@ -262,7 +262,7 @@
       try {
         const ok = activePanel === 'batchEdit'
           ? batchEditFormRef?.submitForm(false) ?? false
-          : bookFormRef?.submitForm(false) ?? false;
+          : bookFormRef?.submitForm() ?? false;
         if (ok) {
           isFormDirty = false;
           return 'saved';
@@ -484,9 +484,6 @@
     }
   }
 
-  let addBookFormKey = 0;
-  let autoOpenScannerOnAdd = false;
-
   async function importCoverInBackground(bookId: string, url: string) {
     try {
       const uploadResponse = await apiClient.importCoverFromUrl(url);
@@ -496,7 +493,7 @@
     }
   }
 
-  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File, scanNext = false) {
+  async function handleFormSubmit(payload: CreateBookPayload, imageFile?: File) {
     if (isSubmitting) return;
     isSubmitting = true;
 
@@ -522,7 +519,6 @@
         }
         if (closeAfterSave && editingBookId === targetEditId) {
           isFormDirty = false;
-          autoOpenScannerOnAdd = false;
           editingBookId = null;
           activePanel = 'actions';
         }
@@ -530,29 +526,17 @@
         if ($libraryStore.activeLibraryId) {
           payload.library_id = $libraryStore.activeLibraryId;
         }
-        if (scanNext) {
-          const created = await bookStore.addBook(payload);
+        if (closeAfterSave) {
+          isFormDirty = false;
+          activePanel = 'actions';
+        }
+        bookStore.addBook(payload).then((created) => {
           if (externalCoverUrl) {
             void importCoverInBackground(created.id, externalCoverUrl);
           }
-          isFormDirty = false;
-          addBookFormKey += 1;
-          autoOpenScannerOnAdd = true;
-          activePanel = 'addBook';
-        } else {
-          if (closeAfterSave) {
-            isFormDirty = false;
-            autoOpenScannerOnAdd = false;
-            activePanel = 'actions';
-          }
-          bookStore.addBook(payload).then((created) => {
-            if (externalCoverUrl) {
-              void importCoverInBackground(created.id, externalCoverUrl);
-            }
-          }).catch(e => {
-            console.error('Failed to add book', e);
-          });
-        }
+        }).catch(e => {
+          console.error('Failed to add book', e);
+        });
       }
     } catch (error) {
       console.error(error);
@@ -689,6 +673,11 @@
     if (!key) return '';
     return key.replace(/ctrl/i, 'Ctrl').replace(/alt/i, 'Alt').replace(/shift/i, 'Shift').toUpperCase();
   }
+
+  function handleRefresh() {
+    void libraryStore.fetchLibraries();
+    void bookStore.loadBooks(true);
+  }
 </script>
 
 <svelte:window on:click={handleWindowClick} on:keydown|capture={handleGlobalKeydown} on:beforeunload={handleBeforeUnload} on:mousemove={onWindowMouseMove} on:mouseup={onWindowMouseUp} on:touchmove={onWindowMouseMove} on:touchend={onWindowMouseUp} />
@@ -761,21 +750,21 @@
               <span>{$t.settings.zoomLevel}</span>
               <div style="display:flex; align-items:center; gap: 4px;">
                 <button class="zoom-btn" on:click|stopPropagation={() => $zoomLevel = Math.max($zoomLevel - 10, 50)} title="{$t.menu.zoomOut}"><Minus size={14}/></button>
-                <input 
-                  type="number" 
-                  min="50" max="200" step="5"
-                  bind:value={$zoomLevel}
-                  on:blur={() => $zoomLevel = Math.max(50, Math.min(200, $zoomLevel))}
-                  class="zoom-input"
-                />
+                <span class="zoom-input-wrap">
+                  <input
+                    type="number"
+                    min="50" max="200" step="5"
+                    bind:value={$zoomLevel}
+                    on:blur={() => $zoomLevel = Math.max(50, Math.min(200, $zoomLevel))}
+                    class="zoom-input"
+                  />
+                  <span class="zoom-unit">%</span>
+                </span>
                 <button class="zoom-btn" on:click|stopPropagation={() => $zoomLevel = Math.min($zoomLevel + 10, 200)} title="{$t.menu.zoomIn}"><Plus size={14}/></button>
               </div>
             </div>
-            <button class="dropdown-item" on:click={() => { bookStore.loadBooks(); closeMenus(); }}>
-              <div style="display:flex; justify-content:space-between; width:100%">
-                <span>{$t.common.refresh}</span>
-                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">(F5)</span>
-              </div>
+            <button class="dropdown-item" on:click={() => { handleRefresh(); closeMenus(); }}>
+              <span>{$t.common.refresh}</span>
             </button>
             <div class="menu-divider" style="height: 1px; background-color: var(--border-color); margin: 4px 0;"></div>
             <button class="dropdown-item" style="display:flex; align-items:center;" on:click={() => { $activeViewStore = 'table'; closeMenus(); }}>
@@ -801,7 +790,7 @@
             <button class="dropdown-item" on:click={() => { handleFilterClick(); closeMenus(); }}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$t.menu.advancedFilter}</span>
-                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">(CTRL+SHIFT+F)</span>
+                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.advancedFilter)})</span>
               </div>
             </button>
             <div class="menu-divider" style="height: 1px; background-color: var(--border-color); margin: 4px 0;"></div>
@@ -840,7 +829,7 @@
             />
         {/if}
         <button class="icon-btn library-manage-btn hidden-mobile" title={$t.libraryManager.manageLibraries} on:click={() => showLibraryManager = true}>
-            <Settings size={18} />
+            <Library size={18} />
         </button>
     </div>
 
@@ -887,7 +876,7 @@
         title={$t.menu.advancedFilter}
         aria-label={$t.menu.advancedFilter}
       >
-        <Filter size={18} />
+        <Funnel size={18} />
         {#if activeFilterCount > 0}
           <span class="mobile-filter-badge">{activeFilterCount}</span>
         {/if}
@@ -912,10 +901,10 @@
     {#if mobileNavOpen}
       <div class="mobile-menu-panel hidden-desktop" role="menu">
         <button type="button" class="mobile-menu-item" class:active={$multiSelectMode} on:click={() => { bookStore.toggleMultiSelectMode(); closeMenus(); }}>
-          <CheckSquare size={17} />
+          <SquareCheckBig size={17} />
           <span>{$multiSelectMode ? $t.menu.exitMultiSelect : $t.menu.enterMultiSelect}</span>
         </button>
-        <button type="button" class="mobile-menu-item" on:click={() => { bookStore.loadBooks(); closeMenus(); }}>
+        <button type="button" class="mobile-menu-item" on:click={() => { handleRefresh(); closeMenus(); }}>
           <RotateCcw size={17} />
           <span>{$t.common.refresh}</span>
         </button>
@@ -975,7 +964,7 @@
 
         {#if $multiSelectMode}
           <div class="multi-select-banner" class:above-search={$localSearchActive} class:hidden-mobile={$selectedIds.length > 0}>
-            <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$t.common.selected})</span>
+            <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$selectedIds.length === 1 ? $t.common.selectedSingular : $t.common.selected})</span>
             <button type="button" class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
@@ -993,7 +982,7 @@
         <div class="mobile-selection-bar hidden-desktop" role="toolbar" aria-label={$t.common.selected}>
           <div class="mobile-selection-count">
             <span class="selection-badge">{$selectedIds.length}</span>
-            <span class="selection-label">{$t.common.selected}</span>
+            <span class="selection-label">{$selectedIds.length === 1 ? $t.common.selectedSingular : $t.common.selected}</span>
           </div>
           <div class="mobile-selection-actions">
             {#if $canEditActiveLibrary}
@@ -1009,7 +998,7 @@
             </button>
             {#if $canEditActiveLibrary}
               <button type="button" class="mobile-action-btn danger" title={$t.actions.deleteSelected} aria-label={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-                <Trash2 size={18} strokeWidth={1.75} />
+                <Trash size={18} strokeWidth={1.75} />
               </button>
             {/if}
             <div class="mobile-selection-divider"></div>
@@ -1055,7 +1044,7 @@
                 </button>
 
                 <button class="icon-btn danger" title={$t.actions.deleteSelected} on:click={handleBatchDeleteClick}>
-                  <Trash2 size={20} strokeWidth={1.5} />
+                  <Trash size={20} strokeWidth={1.5} />
                 </button>
               {/if}
 
@@ -1079,13 +1068,13 @@
             </button>
 
             <button class="icon-btn" title={$t.actions.toggleMultiSelect} class:active={$multiSelectMode} on:click={bookStore.toggleMultiSelectMode}>
-              <CheckSquare size={20} strokeWidth={1.5} />
+              <SquareCheckBig size={20} strokeWidth={1.5} />
             </button>
             <button class="icon-btn" title={$t.menu.findInView} class:active={$localSearchActive} on:click={bookStore.toggleLocalSearch}>
               <Search size={20} strokeWidth={1.5} />
             </button>
             <button class="icon-btn" title={$t.menu.advancedFilter} class:active={activeFilterCount > 0} on:click={handleFilterClick}>
-              <Filter size={20} strokeWidth={1.5} />
+              <Funnel size={20} strokeWidth={1.5} />
             </button>
 
             <div style="flex-grow: 1;"></div>
@@ -1106,14 +1095,13 @@
         </div>
       {:else if activePanel === 'addBook' || activePanel === 'editBook'}
         <div class="panel-content">
-          {#key activePanel === 'addBook' ? `add-${addBookFormKey}` : `edit-${editingBookId || ''}`}
+          {#key activePanel === 'addBook' ? 'add' : `edit-${editingBookId || ''}`}
             <BookForm
               bind:this={bookFormRef}
               bind:isDirty={isFormDirty}
               isSaving={isSubmitting}
               initialData={activePanel === 'editBook' ? ($bookStore.find(b => b.id === editingBookId) || null) : null}
-              autoOpenScanner={activePanel === 'addBook' && autoOpenScannerOnAdd}
-              onCancel={() => { autoOpenScannerOnAdd = false; void handleFormCancel(); }}
+              onCancel={handleFormCancel}
               onSubmit={handleFormSubmit}
             />
           {/key}
@@ -1412,10 +1400,16 @@
     background-color: var(--border-color);
   }
 
+  .zoom-input-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+  }
+
   .zoom-input {
     font-size: 13px;
-    width: 5ch;
-    text-align: center;
+    width: 3.5ch;
+    text-align: right;
     background: transparent;
     border: none;
     color: var(--text-main);
@@ -1424,6 +1418,12 @@
     appearance: textfield;
     border-radius: 4px;
     transition: all 0.2s;
+  }
+
+  .zoom-unit {
+    font-size: 12px;
+    color: var(--text-muted);
+    user-select: none;
   }
 
   .zoom-input:focus {

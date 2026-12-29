@@ -1,7 +1,7 @@
 <script lang="ts">
     import { createEventDispatcher } from 'svelte';
     import { t } from '#lib/i18n';
-    import { X, Library as LibraryIcon } from 'lucide-svelte';
+    import { X, Library as LibraryIcon } from '@lucide/svelte';
     import { libraryStore } from '#lib/stores/library';
     import { apiClient } from '#lib/api/client';
     import { bookStore } from '#lib/stores/book';
@@ -122,7 +122,7 @@
     }
     .modal-content {
         background: var(--panel-bg, #fff); color: var(--text-main, #333);
-        width: 450px; max-width: 95vw; border-radius: 8px;
+        width: min(520px, 92vw); border-radius: 12px;
         display: flex; flex-direction: column; overflow: hidden;
         box-shadow: 0 10px 25px rgba(0,0,0,0.2);
     }

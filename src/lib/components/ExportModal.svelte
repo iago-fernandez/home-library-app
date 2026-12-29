@@ -3,7 +3,7 @@
     import { bookStore } from '#lib/stores/book';
     import { activeColumns, availableColumns, activeDateFormat } from '#lib/stores/preferences';
     import { apiClient } from '#lib/api/client';
-    import { X, AlertTriangle, GripVertical } from 'lucide-svelte';
+    import { X, GripVertical } from '@lucide/svelte';
     import { t, locale } from '#lib/i18n';
     import { formatDate } from '#lib/utils/date';
 
@@ -151,7 +151,6 @@
 
                     {#if selectedFormat === 'pdf'}
                         <div class="pdf-warning" class:critical={isPdfLimitExceeded}>
-                            <AlertTriangle size={16} />
                             <p>{$t.exportManager.pdfWarningPrefix} <strong>{columnsToExport.length}</strong> {$t.exportManager.pdfWarningSuffix}</p>
                         </div>
                     {/if}
@@ -247,10 +246,9 @@
 
     .modal-content {
         background: var(--panel-bg);
-        width: 900px;
-        max-width: 95vw;
-        height: 80vh;
-        border-radius: 8px;
+        width: min(960px, 92vw);
+        height: min(720px, 86vh);
+        border-radius: 12px;
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 25px rgba(0,0,0,0.2);
