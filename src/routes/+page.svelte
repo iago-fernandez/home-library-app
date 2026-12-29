@@ -186,17 +186,15 @@
   }
 
   let initialized = false;
-  let prevLibraryId: string | null = null;
-  $: if ($libraryStore.activeLibraryId !== prevLibraryId) {
-      if (initialized) {
-          bookStore.loadBooks(true);
-      }
-      prevLibraryId = $libraryStore.activeLibraryId;
+  let lastLoadedLibraryId: string | null | undefined = undefined;
+  $: if (initialized && $libraryStore.hasLoaded && $libraryStore.activeLibraryId !== lastLoadedLibraryId) {
+    const shouldReset = lastLoadedLibraryId !== undefined;
+    lastLoadedLibraryId = $libraryStore.activeLibraryId;
+    void bookStore.loadBooks(shouldReset);
   }
 
   onMount(() => {
     initialized = true;
-    bookStore.loadBooks();
   });
 
   function toggleMenu(menuName: string) {
@@ -976,9 +974,9 @@
         {/if}
 
         {#if $multiSelectMode}
-          <div class="multi-select-banner" class:hidden-mobile={$selectedIds.length > 0}>
+          <div class="multi-select-banner" class:above-search={$localSearchActive} class:hidden-mobile={$selectedIds.length > 0}>
             <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$t.common.selected})</span>
-            <button class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
+            <button type="button" class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
         
@@ -1606,13 +1604,17 @@
     color: white;
     padding: 8px 16px;
     border-radius: 24px;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
     display: flex;
     align-items: center;
     gap: 16px;
     z-index: 50;
     font-size: 13px;
     font-weight: 500;
+  }
+
+  .multi-select-banner.above-search {
+    bottom: 60px;
   }
 
   .btn-exit-mode {
@@ -2284,6 +2286,10 @@
       max-width: calc(100% - 16px);
       gap: 10px;
       padding: 8px 12px;
+    }
+
+    .multi-select-banner.above-search {
+      bottom: 112px;
     }
 
     .side-panel {
