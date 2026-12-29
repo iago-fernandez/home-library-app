@@ -22,6 +22,7 @@ export interface TranslationDictionary {
         clear: string;
         search: string;
         selected: string;
+        selectedSingular: string;
         refresh: string;
         toggleLanguage: string;
         reset: string;

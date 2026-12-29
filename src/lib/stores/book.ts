@@ -205,13 +205,11 @@ function createBookStore() {
     let currentRequestId = 0;
     const isSyncing = writable<boolean>(false);
 
-    // The derived store applies filters and sorting locally!
     const derivedBooks = derived(
         [rawBooks, filterQuery, sortParam, orderParam],
         ([$rawBooks, $filterQuery, $sortParam, $orderParam]) => {
             let result = $rawBooks;
             
-            // 1. Filter
             if ($filterQuery) {
                 try {
                     const ast = JSON.parse($filterQuery);
@@ -221,7 +219,6 @@ function createBookStore() {
                 }
             }
             
-            // 2. Sort
             if ($sortParam && $orderParam) {
                 result = sortBooks(result, $sortParam, $orderParam);
             }
@@ -333,11 +330,6 @@ function createBookStore() {
                     isSyncing.set(false);
                 }
             }
-        },
-
-        resetAndLoad: async () => {
-            // Local-first architecture doesn't need to refetch on sort/filter!
-            // The derived store handles it automatically in 0ms!
         },
 
         purge: () => {

@@ -673,6 +673,11 @@
     if (!key) return '';
     return key.replace(/ctrl/i, 'Ctrl').replace(/alt/i, 'Alt').replace(/shift/i, 'Shift').toUpperCase();
   }
+
+  function handleRefresh() {
+    void libraryStore.fetchLibraries();
+    void bookStore.loadBooks(true);
+  }
 </script>
 
 <svelte:window on:click={handleWindowClick} on:keydown|capture={handleGlobalKeydown} on:beforeunload={handleBeforeUnload} on:mousemove={onWindowMouseMove} on:mouseup={onWindowMouseUp} on:touchmove={onWindowMouseMove} on:touchend={onWindowMouseUp} />
@@ -745,21 +750,21 @@
               <span>{$t.settings.zoomLevel}</span>
               <div style="display:flex; align-items:center; gap: 4px;">
                 <button class="zoom-btn" on:click|stopPropagation={() => $zoomLevel = Math.max($zoomLevel - 10, 50)} title="{$t.menu.zoomOut}"><Minus size={14}/></button>
-                <input 
-                  type="number" 
-                  min="50" max="200" step="5"
-                  bind:value={$zoomLevel}
-                  on:blur={() => $zoomLevel = Math.max(50, Math.min(200, $zoomLevel))}
-                  class="zoom-input"
-                />
+                <span class="zoom-input-wrap">
+                  <input
+                    type="number"
+                    min="50" max="200" step="5"
+                    bind:value={$zoomLevel}
+                    on:blur={() => $zoomLevel = Math.max(50, Math.min(200, $zoomLevel))}
+                    class="zoom-input"
+                  />
+                  <span class="zoom-unit">%</span>
+                </span>
                 <button class="zoom-btn" on:click|stopPropagation={() => $zoomLevel = Math.min($zoomLevel + 10, 200)} title="{$t.menu.zoomIn}"><Plus size={14}/></button>
               </div>
             </div>
-            <button class="dropdown-item" on:click={() => { bookStore.loadBooks(); closeMenus(); }}>
-              <div style="display:flex; justify-content:space-between; width:100%">
-                <span>{$t.common.refresh}</span>
-                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">(F5)</span>
-              </div>
+            <button class="dropdown-item" on:click={() => { handleRefresh(); closeMenus(); }}>
+              <span>{$t.common.refresh}</span>
             </button>
             <div class="menu-divider" style="height: 1px; background-color: var(--border-color); margin: 4px 0;"></div>
             <button class="dropdown-item" style="display:flex; align-items:center;" on:click={() => { $activeViewStore = 'table'; closeMenus(); }}>
@@ -785,7 +790,7 @@
             <button class="dropdown-item" on:click={() => { handleFilterClick(); closeMenus(); }}>
               <div style="display:flex; justify-content:space-between; align-items:center; width:100%; gap:16px;">
                 <span>{$t.menu.advancedFilter}</span>
-                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">(CTRL+SHIFT+F)</span>
+                <span class="shortcut-hint" style="opacity:0.6; font-size:0.9em;">({formatShortcut($activeShortcuts.advancedFilter)})</span>
               </div>
             </button>
             <div class="menu-divider" style="height: 1px; background-color: var(--border-color); margin: 4px 0;"></div>
@@ -824,7 +829,7 @@
             />
         {/if}
         <button class="icon-btn library-manage-btn hidden-mobile" title={$t.libraryManager.manageLibraries} on:click={() => showLibraryManager = true}>
-            <Settings size={18} />
+            <Library size={18} />
         </button>
     </div>
 
@@ -899,7 +904,7 @@
           <CheckSquare size={17} />
           <span>{$multiSelectMode ? $t.menu.exitMultiSelect : $t.menu.enterMultiSelect}</span>
         </button>
-        <button type="button" class="mobile-menu-item" on:click={() => { bookStore.loadBooks(); closeMenus(); }}>
+        <button type="button" class="mobile-menu-item" on:click={() => { handleRefresh(); closeMenus(); }}>
           <RotateCcw size={17} />
           <span>{$t.common.refresh}</span>
         </button>
@@ -959,7 +964,7 @@
 
         {#if $multiSelectMode}
           <div class="multi-select-banner" class:above-search={$localSearchActive} class:hidden-mobile={$selectedIds.length > 0}>
-            <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$t.common.selected})</span>
+            <span>{$t.actions.multiSelectActive} ({$selectedIds.length} {$selectedIds.length === 1 ? $t.common.selectedSingular : $t.common.selected})</span>
             <button type="button" class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
@@ -977,7 +982,7 @@
         <div class="mobile-selection-bar hidden-desktop" role="toolbar" aria-label={$t.common.selected}>
           <div class="mobile-selection-count">
             <span class="selection-badge">{$selectedIds.length}</span>
-            <span class="selection-label">{$t.common.selected}</span>
+            <span class="selection-label">{$selectedIds.length === 1 ? $t.common.selectedSingular : $t.common.selected}</span>
           </div>
           <div class="mobile-selection-actions">
             {#if $canEditActiveLibrary}
@@ -1395,10 +1400,16 @@
     background-color: var(--border-color);
   }
 
+  .zoom-input-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+  }
+
   .zoom-input {
     font-size: 13px;
-    width: 5ch;
-    text-align: center;
+    width: 3.5ch;
+    text-align: right;
     background: transparent;
     border: none;
     color: var(--text-main);
@@ -1407,6 +1418,12 @@
     appearance: textfield;
     border-radius: 4px;
     transition: all 0.2s;
+  }
+
+  .zoom-unit {
+    font-size: 12px;
+    color: var(--text-muted);
+    user-select: none;
   }
 
   .zoom-input:focus {
