@@ -389,6 +389,17 @@
     closeFormPanel();
   }
 
+  function isEditableTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    return (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target.isContentEditable ||
+      target.closest('[contenteditable="true"]') !== null
+    );
+  }
+
   function handleGlobalKeydown(e: KeyboardEvent) {
     if ($dialogStore.isOpen) return;
     if (typeof document !== 'undefined' && (document.querySelector('.cover-lightbox-backdrop') || document.querySelector('.modal-backdrop') || document.querySelector('.modal-overlay'))) {
@@ -398,8 +409,13 @@
         return;
     }
 
-    const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement;
-    
+    if (isEditableTarget(e.target)) {
+      if (e.key === 'Escape' && (openMenu || mobileNavOpen)) {
+        closeMenus();
+      }
+      return;
+    }
+
     const keyCombo = [
       e.ctrlKey ? 'ctrl' : '',
       e.altKey ? 'alt' : '',
@@ -408,20 +424,6 @@
     ].filter(Boolean).join('+');
 
     const sc = $activeShortcuts;
-
-    if (isInput && (keyCombo === 'ctrl+a' || e.key === 'Delete')) {
-        return;
-    }
-
-    // Skip if user is typing in an input and the shortcut has NO modifiers
-    if (isInput && !e.ctrlKey && !e.altKey) {
-        if (e.key === 'Escape') {
-            if (openMenu) { closeMenus(); return; }
-            return; // Allow the input itself to handle Escape (like closing an autocomplete dropdown)
-        } else {
-            return;
-        }
-    }
 
     if (keyCombo === sc.newBook) {
       if (!$canEditActiveLibrary) return;
@@ -432,6 +434,10 @@
       e.preventDefault();
       e.stopPropagation();
       bookStore.toggleLocalSearch();
+    } else if (keyCombo === sc.advancedFilter) {
+      e.preventDefault();
+      e.stopPropagation();
+      void handleFilterClick();
     } else if (keyCombo === sc.toggleMultiSelect) {
       e.preventDefault();
       e.stopPropagation();
