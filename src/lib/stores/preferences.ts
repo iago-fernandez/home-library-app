@@ -325,4 +325,3 @@ export function resetLocalPreferences(): void {
         }
     }
 }
-

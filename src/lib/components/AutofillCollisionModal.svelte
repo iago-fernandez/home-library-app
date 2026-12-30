@@ -1,5 +1,6 @@
 <script lang="ts">
     import { t } from '#lib/i18n';
+    import { mergeMultiValueSelection } from '#lib/utils/metadataNormalizer';
     import { X, ZoomIn, ChevronLeft, ChevronRight } from '@lucide/svelte';
     import { createEventDispatcher } from 'svelte';
 
@@ -7,6 +8,26 @@
     export let mode: 'conflicts' | 'review' = 'conflicts';
     export let conflicts: Array<{ field: string, label: string, current: any, fetched: any, apply: boolean }> = [];
     export let coverCandidates: string[] = [];
+
+    let wasOpen = false;
+    let arraySelections: Record<string, string[]> = {};
+    let arrayModes: Record<string, 'merge' | 'replace'> = {};
+
+    $: if (isOpen && !wasOpen) {
+        wasOpen = true;
+        const nextSelections: Record<string, string[]> = {};
+        const nextModes: Record<string, 'merge' | 'replace'> = {};
+        for (const conflict of conflicts) {
+            if (Array.isArray(conflict.fetched)) {
+                nextSelections[conflict.field] = conflict.apply ? [...conflict.fetched] : [];
+                nextModes[conflict.field] = isEmptyValue(conflict.current) ? 'replace' : 'merge';
+            }
+        }
+        arraySelections = nextSelections;
+        arrayModes = nextModes;
+    } else if (!isOpen && wasOpen) {
+        wasOpen = false;
+    }
 
     let showCoverLightbox = false;
     let lightboxCovers: string[] = [];
@@ -137,20 +158,75 @@
         }
     }
 
+    function toggleRowApply(conflictIndex: number, e: Event) {
+        const checked = (e.target as HTMLInputElement).checked;
+        const conflict = conflicts[conflictIndex];
+        if (!conflict) return;
+        conflict.apply = checked;
+        if (Array.isArray(conflict.fetched)) {
+            arraySelections = {
+                ...arraySelections,
+                [conflict.field]: checked ? [...conflict.fetched] : []
+            };
+        }
+        conflicts = conflicts;
+    }
+
+    function toggleArrayItem(conflictIndex: number, item: string) {
+        const conflict = conflicts[conflictIndex];
+        if (!conflict || !Array.isArray(conflict.fetched)) return;
+        const current = arraySelections[conflict.field] || [];
+        const exists = current.includes(item);
+        const next = exists ? current.filter((v) => v !== item) : [...current, item];
+        arraySelections = {
+            ...arraySelections,
+            [conflict.field]: next
+        };
+        conflict.apply = next.length > 0;
+        conflicts = conflicts;
+    }
+
+    function setArrayMode(field: string, modeValue: 'merge' | 'replace') {
+        arrayModes = {
+            ...arrayModes,
+            [field]: modeValue
+        };
+    }
+
     function applySelected() {
-        const selectedUpdates = conflicts.filter(c => c.apply).map(c => ({ field: c.field, value: c.fetched }));
+        const selectedUpdates: Array<{ field: string, value: unknown }> = [];
+        for (const c of conflicts) {
+            if (!c.apply) continue;
+            if (Array.isArray(c.fetched)) {
+                const chosen = arraySelections[c.field] || [];
+                if (chosen.length === 0) continue;
+                selectedUpdates.push({
+                    field: c.field,
+                    value: mergeMultiValueSelection(c.current, chosen, arrayModes[c.field] || 'replace')
+                });
+            } else {
+                selectedUpdates.push({ field: c.field, value: c.fetched });
+            }
+        }
         dispatch('apply', selectedUpdates);
         close();
     }
 
     function toggleAll(e: Event) {
-        const target = e.target as HTMLInputElement;
-        conflicts = conflicts.map(c => ({ ...c, apply: target.checked }));
+        const checked = (e.target as HTMLInputElement).checked;
+        const nextSelections: Record<string, string[]> = { ...arraySelections };
+        conflicts = conflicts.map(c => {
+            if (Array.isArray(c.fetched)) {
+                nextSelections[c.field] = checked ? [...c.fetched] : [];
+            }
+            return { ...c, apply: checked };
+        });
+        arraySelections = nextSelections;
     }
 
     $: allChecked = conflicts.length > 0 && conflicts.every(c => c.apply);
     $: lightboxCurrentUrl = lightboxCovers[lightboxIndex] || '';
-    $: isLightboxSelected = lightboxCanSelect && lightboxConflictIndex >= 0 && conflicts[lightboxConflictIndex]?.fetched === lightboxCurrentUrl;
+    $: isLightboxSelected = lightboxCanSelect && lightboxConflictIndex >= 0 && Boolean(conflicts[lightboxConflictIndex]?.apply) && conflicts[lightboxConflictIndex]?.fetched === lightboxCurrentUrl;
 </script>
 
 <svelte:window on:keydown|capture={handleKeydown} />
@@ -242,7 +318,7 @@
                     <X size={20} />
                 </button>
             </div>
-            
+
             <div class="modal-body">
                 <p class="description">{mode === 'review' ? $t.form.autofillReviewDesc : $t.form.autofillConflictsDesc}</p>
                 <div class="table-container">
@@ -261,7 +337,7 @@
                             {#each conflicts as conflict, idx}
                                 <tr>
                                     <td>
-                                        <input type="checkbox" bind:checked={conflict.apply} />
+                                        <input type="checkbox" checked={conflict.apply} on:change={(e) => toggleRowApply(idx, e)} />
                                     </td>
                                     <td class="field-name">{conflict.label}</td>
                                     {#if conflict.field === 'cover_url'}
@@ -292,7 +368,7 @@
                                                             <button
                                                                 type="button"
                                                                 class="cover-option-btn"
-                                                                class:selected={conflict.fetched === url}
+                                                                class:selected={conflict.apply && conflict.fetched === url}
                                                                 on:click={() => {
                                                                     if (coverOptions.length === 1) {
                                                                         openLightbox(coverOptions, optIdx, true, idx);
@@ -329,9 +405,52 @@
                                                 {/if}
                                             </div>
                                         </td>
+                                    {:else if Array.isArray(conflict.fetched)}
+                                        {@const selectedItems = arraySelections[conflict.field] || []}
+                                        {@const hasExisting = !isEmptyValue(conflict.current)}
+                                        {@const fieldMode = arrayModes[conflict.field] || (hasExisting ? 'merge' : 'replace')}
+                                        <td class="old-val" class:is-empty={!hasExisting} class:keep-existing={hasExisting && fieldMode === 'merge'} data-label={$t.form.colCurrent}>
+                                            <span class="old-val-text">{hasExisting ? (Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current) : $t.common.empty}</span>
+                                        </td>
+                                        <td class="new-val" data-label={$t.form.colFetched}>
+                                            <div class="multi-chip-list">
+                                                {#each conflict.fetched as item}
+                                                    {@const isItemSelected = selectedItems.includes(item)}
+                                                    <button
+                                                        type="button"
+                                                        class="multi-chip"
+                                                        class:selected={isItemSelected}
+                                                        aria-pressed={isItemSelected}
+                                                        on:click={() => toggleArrayItem(idx, item)}
+                                                    >
+                                                        {item}
+                                                    </button>
+                                                {/each}
+                                            </div>
+                                            {#if hasExisting}
+                                                <div class="array-mode-toggle" role="group" aria-label={conflict.label}>
+                                                    <button
+                                                        type="button"
+                                                        class="mode-btn"
+                                                        class:active={fieldMode === 'merge'}
+                                                        on:click={() => setArrayMode(conflict.field, 'merge')}
+                                                    >
+                                                        {$t.form.autofillModeAdd}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="mode-btn"
+                                                        class:active={fieldMode === 'replace'}
+                                                        on:click={() => setArrayMode(conflict.field, 'replace')}
+                                                    >
+                                                        {$t.form.autofillModeReplace}
+                                                    </button>
+                                                </div>
+                                            {/if}
+                                        </td>
                                     {:else}
-                                        <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{isEmptyValue(conflict.current) ? $t.common.empty : (Array.isArray(conflict.current) ? conflict.current.join(', ') : conflict.current)}</span></td>
-                                        <td class="new-val" data-label={$t.form.colFetched}>{Array.isArray(conflict.fetched) ? conflict.fetched.join(', ') : conflict.fetched}</td>
+                                        <td class="old-val" class:is-empty={isEmptyValue(conflict.current)} data-label={$t.form.colCurrent}><span class="old-val-text">{isEmptyValue(conflict.current) ? $t.common.empty : conflict.current}</span></td>
+                                        <td class="new-val" data-label={$t.form.colFetched}>{conflict.fetched}</td>
                                     {/if}
                                 </tr>
                             {/each}
@@ -481,11 +600,77 @@
         font-style: italic;
     }
 
+    .old-val.keep-existing .old-val-text {
+        text-decoration: none;
+        opacity: 0.95;
+    }
+
     .new-val {
         color: var(--primary-color);
         font-weight: 500;
         overflow-wrap: anywhere;
         word-break: break-word;
+    }
+
+    .multi-chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .multi-chip {
+        appearance: none;
+        border: 1px solid var(--border-color);
+        background-color: var(--bg-color);
+        color: var(--text-muted);
+        border-radius: 4px;
+        padding: 3px 8px;
+        font-size: 12px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .multi-chip:hover {
+        border-color: var(--primary-color);
+        color: var(--text-main);
+    }
+
+    .multi-chip.selected {
+        background-color: var(--secondary-color);
+        border-color: var(--primary-color);
+        color: var(--primary-color);
+    }
+
+    .array-mode-toggle {
+        display: inline-flex;
+        margin-top: 8px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .mode-btn {
+        appearance: none;
+        border: none;
+        background: var(--panel-bg);
+        color: var(--text-muted);
+        padding: 3px 8px;
+        font-size: 11.5px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-btn + .mode-btn {
+        border-left: 1px solid var(--border-color);
+    }
+
+    .mode-btn.active {
+        background-color: var(--primary-color);
+        color: #ffffff;
     }
 
     .cover-picker-cell {

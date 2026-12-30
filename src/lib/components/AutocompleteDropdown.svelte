@@ -2,14 +2,14 @@
     import { createEventDispatcher, onDestroy } from 'svelte';
     import { apiClient } from '../api/client';
     import { autocompleteLimit } from '../stores/preferences';
-    
+
     export let field: string;
     export let query: string | null | undefined = '';
     export let isOpen: boolean = false;
     export let excludeValues: string[] = [];
-    
+
     const dispatch = createEventDispatcher<{ select: string }>();
-    
+
     let rawSuggestions: string[] = [];
     let suggestions: string[] = [];
     let loading = false;
@@ -39,7 +39,7 @@
             selectedIndex = -1;
         }
     }
-    
+
     $: if (isOpen) {
         fetchSuggestions(safeQuery);
     } else {
@@ -51,13 +51,13 @@
     onDestroy(() => {
         clearTimeout(debounceTimer);
     });
-    
+
     function fetchSuggestions(q: string) {
         if ($autocompleteLimit <= 0) {
             rawSuggestions = [];
             return;
         }
-        
+
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(async () => {
             if (!field) return;
@@ -73,10 +73,10 @@
             }
         }, 300);
     }
-    
+
     export function handleKeydown(event: KeyboardEvent) {
         if (!isOpen || suggestions.length === 0) return;
-        
+
         if (event.key === 'ArrowDown') {
             event.preventDefault();
             selectedIndex = (selectedIndex + 1) % suggestions.length;
@@ -95,7 +95,7 @@
         }
         return false;
     }
-    
+
     function selectSuggestion(suggestion: string) {
         dispatch('select', suggestion);
     }
@@ -104,7 +104,7 @@
 {#if isOpen && suggestions.length > 0}
     <ul class="autocomplete-dropdown" class:loading role="listbox">
         {#each suggestions as suggestion, i}
-            <li 
+            <li
                 class:selected={i === selectedIndex}
                 role="option"
                 aria-selected={i === selectedIndex}

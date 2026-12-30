@@ -4,6 +4,7 @@
     import { X, Trash, Plus, Pencil, RefreshCw } from '@lucide/svelte';
     import DropdownSelect from '#lib/components/DropdownSelect.svelte';
     import DeleteLibraryModal from '#lib/components/DeleteLibraryModal.svelte';
+    import TransferLibraryModal from '#lib/components/TransferLibraryModal.svelte';
     import AutoExpandTextarea from '#lib/components/AutoExpandTextarea.svelte';
     import { libraryStore } from '#lib/stores/library';
     import { apiClient, ApiError } from '#lib/api/client';
@@ -35,7 +36,8 @@
 
     let transferTargetUsername = '';
     let transferKeepAsEditor = true;
-    let transferPassword = '';
+    let showTransferConfirm = false;
+    let transferModalError = '';
     let transferError = '';
     let transferSuccess = '';
     let isTransferring = false;
@@ -85,6 +87,7 @@
     $: sharedLibraries = localLibraries.filter(l => l.role !== 'owner');
     $: activeLib = localLibraries.find(l => l.id === selectedLibId) ?? null;
     $: isOwner = !!activeLib && activeLib.role === 'owner';
+    $: canRelinquishLibrary = isOwner && ownedLibraries.length > 1;
     $: memberIds = new Set(members.map(m => m.user_id));
 
     $: selectableUsers = availableUsers.filter(u => {
@@ -119,7 +122,8 @@
         transferError = '';
         transferSuccess = '';
         transferTargetUsername = '';
-        transferPassword = '';
+        showTransferConfirm = false;
+        transferModalError = '';
         transferKeepAsEditor = true;
         showDeleteLibConfirm = false;
         deleteLibError = '';
@@ -290,11 +294,7 @@
             return;
         }
         try {
-            if ($authStore.user) {
-                const isValid = await apiClient.login({ username: $authStore.user.username, password });
-                if (!isValid) throw new Error($t.settings.invalidPassword);
-            }
-            await apiClient.deleteLibrary(id);
+            await apiClient.deleteLibrary(id, password);
             await libraryStore.fetchLibraries();
             localLibraries = [...$libraryStore.libraries];
             if (selectedLibId === id) {
@@ -305,8 +305,14 @@
             }
             showDeleteLibConfirm = false;
             deleteLibError = '';
-        } catch {
-            deleteLibError = $t.settings.invalidPassword;
+        } catch (e) {
+            if (e instanceof ApiError && e.status === 401) {
+                deleteLibError = $t.settings.invalidPassword;
+            } else if (e instanceof ApiError && e.status === 409) {
+                deleteLibError = $t.libraryManager.cannotDeleteLastLibrary;
+            } else {
+                deleteLibError = $t.libraryManager.deleteError;
+            }
         }
     }
 
@@ -341,20 +347,27 @@
         }
     }
 
-    async function handleTransferLibrary() {
-        if (!activeLib || !isOwner || !transferTargetUsername || !transferPassword || isTransferring) return;
+    async function handleTransferWithPassword(event: CustomEvent<string>) {
+        const password = event.detail;
+        if (!password) {
+            transferModalError = $t.settings.passwordRequired;
+            return;
+        }
+        if (!activeLib || !isOwner || !transferTargetUsername || isTransferring) return;
         transferError = '';
+        transferModalError = '';
         transferSuccess = '';
         isTransferring = true;
         try {
             const transferredId = activeLib.id;
             await apiClient.transferLibrary(transferredId, {
                 target_username: transferTargetUsername,
-                password: transferPassword,
+                password,
                 keep_previous_owner_as_editor: transferKeepAsEditor
             });
+            showTransferConfirm = false;
+            transferModalError = '';
             transferTargetUsername = '';
-            transferPassword = '';
             transferKeepAsEditor = true;
             await libraryStore.fetchLibraries();
             localLibraries = [...$libraryStore.libraries];
@@ -372,11 +385,13 @@
             }
         } catch (e) {
             if (e instanceof ApiError && e.status === 401) {
-                transferError = $t.settings.invalidPassword;
+                transferModalError = $t.settings.invalidPassword;
             } else if (e instanceof ApiError && e.status === 409) {
-                transferError = $t.libraryManager.transferConflictError;
+                transferModalError = !canRelinquishLibrary || e.message.toLowerCase().includes('only owned library')
+                    ? $t.libraryManager.cannotTransferLastLibrary
+                    : $t.libraryManager.transferConflictError;
             } else {
-                transferError = $t.libraryManager.transferError;
+                transferModalError = $t.libraryManager.transferError;
             }
         } finally {
             isTransferring = false;
@@ -618,8 +633,10 @@
                                     <section class="panel-section">
                                         <h4 class="section-title">{$t.libraryManager.transferTitle}</h4>
                                         <p class="section-desc">{$t.libraryManager.transferDesc}</p>
-                                        {#if transferUserOptions.length > 0}
-                                            <div class="transfer-grid">
+                                        {#if !canRelinquishLibrary}
+                                            <p class="section-muted">{$t.libraryManager.cannotTransferLastLibrary}</p>
+                                        {:else if transferUserOptions.length > 0}
+                                            <div class="transfer-picker">
                                                 <div class="field-group">
                                                     <span class="field-label">{$t.libraryManager.transferTargetUser}</span>
                                                     <DropdownSelect
@@ -627,18 +644,6 @@
                                                         options={transferUserOptions}
                                                         placeholder={$t.libraryManager.selectUserPlaceholder}
                                                         on:change={(e) => { transferTargetUsername = e.detail.value; transferError = ''; transferSuccess = ''; }}
-                                                    />
-                                                </div>
-                                                <div class="field-group">
-                                                    <label class="field-label" for="transfer-password">{$t.libraryManager.transferPasswordLabel}</label>
-                                                    <input
-                                                        id="transfer-password"
-                                                        type="password"
-                                                        bind:value={transferPassword}
-                                                        on:input={() => { transferError = ''; transferSuccess = ''; }}
-                                                        class="form-input compact-input"
-                                                        placeholder={$t.form.passwordPlaceholder}
-                                                        autocomplete="current-password"
                                                     />
                                                 </div>
                                             </div>
@@ -650,14 +655,24 @@
                                                 <button
                                                     type="button"
                                                     class="btn-secondary"
-                                                    on:click={handleTransferLibrary}
-                                                    disabled={!transferTargetUsername || !transferPassword || isTransferring}
+                                                    on:click={() => { transferModalError = ''; transferError = ''; transferSuccess = ''; showTransferConfirm = true; }}
+                                                    disabled={!transferTargetUsername || isTransferring}
                                                 >
-                                                    {isTransferring ? $t.auth.processing : $t.libraryManager.transferBtn}
+                                                    {$t.libraryManager.transferBtn}
                                                 </button>
                                             </div>
                                         {:else if !isLoadingUsers}
                                             <p class="section-muted">{$t.libraryManager.noUsersAvailable}</p>
+                                        {/if}
+                                        {#if showTransferConfirm}
+                                            <TransferLibraryModal
+                                                libraryName={activeLib.name}
+                                                targetUsername={transferTargetUsername}
+                                                error={transferModalError}
+                                                isSubmitting={isTransferring}
+                                                on:confirm={handleTransferWithPassword}
+                                                on:cancel={() => { showTransferConfirm = false; transferModalError = ''; }}
+                                            />
                                         {/if}
                                         {#if transferError}
                                             <p class="feedback-line error">{transferError}</p>
@@ -669,8 +684,16 @@
                                     <section class="panel-section">
                                         <h4 class="section-title danger-title">{$t.libraryManager.dangerZone}</h4>
                                         <div class="danger-row">
-                                            <p class="section-desc">{$t.libraryManager.deleteDesc}</p>
-                                            <button class="btn-delete" on:click={() => { showDeleteLibConfirm = true; deleteLibError = ''; }}>
+                                            <p class="section-desc">{canRelinquishLibrary ? $t.libraryManager.deleteDesc : $t.libraryManager.cannotDeleteLastLibrary}</p>
+                                            <button
+                                                class="btn-delete"
+                                                disabled={!canRelinquishLibrary}
+                                                on:click={() => {
+                                                    if (!canRelinquishLibrary) return;
+                                                    showDeleteLibConfirm = true;
+                                                    deleteLibError = '';
+                                                }}
+                                            >
                                                 {$t.libraryManager.deleteLibrary}
                                             </button>
                                         </div>
@@ -1014,11 +1037,6 @@
         box-sizing: border-box;
     }
 
-    .compact-input {
-        margin-bottom: 0;
-        height: 36px;
-    }
-
     .form-input:focus {
         outline: none;
         border-color: var(--primary-color);
@@ -1228,14 +1246,12 @@
         color: var(--text-muted);
     }
 
-    .transfer-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
+    .transfer-picker {
         margin-top: 16px;
+        max-width: 320px;
     }
 
-    .transfer-grid :global(.custom-select .select-button) {
+    .transfer-picker :global(.custom-select .select-button) {
         height: 36px;
         padding: 0 10px;
         border-radius: 6px;
@@ -1296,10 +1312,15 @@
         flex-shrink: 0;
     }
 
-    .btn-delete:hover {
+    .btn-delete:hover:not(:disabled) {
         background: #dc2626;
         border-color: #dc2626;
         color: #ffffff;
+    }
+
+    .btn-delete:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
     }
 
     .feedback-line {
@@ -1678,8 +1699,8 @@
             padding: 20px 16px;
         }
 
-        .transfer-grid {
-            grid-template-columns: 1fr;
+        .transfer-picker {
+            max-width: none;
         }
 
         .transfer-footer,

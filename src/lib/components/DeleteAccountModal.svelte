@@ -4,7 +4,7 @@
     import { X } from '@lucide/svelte';
 
     export let error: string = '';
-    
+
     let password = '';
     let inputRef: HTMLInputElement;
     const dispatch = createEventDispatcher();
@@ -40,14 +40,14 @@
             <h2>{$t.settings.dangerZone}</h2>
             <button type="button" class="btn-close" on:click={handleCancel} aria-label={$t.common.close}><X size={20} /></button>
         </div>
-        
+
         <div class="modal-body">
             <p>{$t.settings.confirmDeleteAccount}</p>
-            <input 
-                type="password" 
+            <input
+                type="password"
                 bind:this={inputRef}
-                bind:value={password} 
-                class="password-input" 
+                bind:value={password}
+                class="password-input"
                 placeholder={$t.form.passwordPlaceholder}
                 autocomplete="current-password"
                 on:keydown={(e) => e.key === 'Enter' && handleConfirm()}
@@ -56,7 +56,7 @@
                 <p class="error-text">{error}</p>
             {/if}
         </div>
-        
+
         <div class="modal-footer">
             <button type="button" class="btn-cancel" on:click={handleCancel}>
                 {$t.common.cancel}

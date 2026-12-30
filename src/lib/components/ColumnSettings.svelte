@@ -9,7 +9,7 @@
         const activeCols = activeIds.map(id => availableColumns.find(c => c.id === id)).filter(Boolean) as any[];
         const inactiveCols = availableColumns.filter(c => !activeIds.includes(c.id));
         let list = [...activeCols, ...inactiveCols];
-        
+
         if (forceTop.length > 0) {
             const fixedItems = list.filter(c => forceTop.includes(c.id));
             fixedItems.sort((a, b) => forceTop.indexOf(a.id) - forceTop.indexOf(b.id));
@@ -129,7 +129,7 @@
                     on:dragover={handleDragOver}
                     on:drop={(e) => handleDrop(e, index)}
                     class:dragging={draggedIndex === index}
-                    
+
             >
                 <div class="drag-handle" title={$t.grid.dragToReorder} style="opacity: 1">
                     <GripVertical size={16} color="#999" />

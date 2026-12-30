@@ -60,7 +60,7 @@
                     {:else if activeTab === 'interface'}
                         <div class="setting-group">
                             <h3 class="section-title">{$t.userGuide.interface.title}</h3>
-                            
+
                             <h4 class="guide-subtitle">{$t.userGuide.interface.topbar}</h4>
                             <p class="guide-text">{$t.userGuide.interface.topbarDesc}</p>
 

@@ -24,7 +24,7 @@ function createLibraryStore() {
 
     return {
         subscribe,
-        
+
         async fetchLibraries() {
             update(state => ({ ...state, isLoading: true, error: null }));
             try {

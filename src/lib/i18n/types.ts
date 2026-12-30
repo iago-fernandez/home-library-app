@@ -226,6 +226,8 @@ export interface TranslationDictionary {
         colCurrent: string;
         colFetched: string;
         applySelected: string;
+        autofillModeAdd: string;
+        autofillModeReplace: string;
         fetchPlaceholder: string;
         coverImage: string;
         coverPreviewAlt: string;
@@ -318,6 +320,7 @@ export interface TranslationDictionary {
         passwordRequired: string;
         invalidPassword: string;
         accountUpdateError: string;
+        deleteAccountError: string;
         metadataProviderLabels: Record<string, string>;
         autofillGroupLabels: Record<string, string>;
     };
@@ -344,6 +347,8 @@ export interface TranslationDictionary {
         dangerZone: string;
         deleteDesc: string;
         deleteLibrary: string;
+        deleteError: string;
+        cannotDeleteLastLibrary: string;
         confirmDeleteLibrary: string;
         roleViewer: string;
         roleEditor: string;
@@ -371,10 +376,11 @@ export interface TranslationDictionary {
         transferDesc: string;
         transferTargetUser: string;
         transferKeepEditor: string;
-        transferPasswordLabel: string;
+        confirmTransferLibrary: (libraryName: string, username: string) => string;
         transferBtn: string;
         transferSuccess: string;
         transferConflictError: string;
+        cannotTransferLastLibrary: string;
         transferError: string;
         duplicatesTab: string;
         duplicatesDesc: string;

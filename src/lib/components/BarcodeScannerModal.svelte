@@ -111,7 +111,7 @@
                     <X size={20} />
                 </button>
             </div>
-            
+
             <div class="scanner-wrapper">
                 <div id={scannerId}></div>
                 {#if cameraError}
@@ -120,7 +120,7 @@
                     </div>
                 {/if}
             </div>
-            
+
             <div class="modal-footer">
                 <button type="button" class="btn-cancel" on:click={close}>{$t.common.cancel}</button>
             </div>

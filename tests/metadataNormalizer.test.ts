@@ -4,6 +4,7 @@ import {
     AUTOFILL_FIELD_GROUP_MAP,
     areFieldValuesEquivalent,
     filterProposedMetadataByGroups,
+    mergeMultiValueSelection,
     normalizeBookFormat,
     normalizeComparableText,
     normalizeDescription,
@@ -231,5 +232,30 @@ describe('normalizeMetadataForForm and autofill groups', () => {
         assert.equal(filtered.title, 'El extranjero');
         assert.equal(filtered.publisher, 'Literatura Random House');
         assert.equal(filtered.page_count, 184);
+    });
+});
+
+describe('mergeMultiValueSelection', () => {
+    it('merges selected items while deduplicating case and diacritics', () => {
+        const merged = mergeMultiValueSelection(
+            ['Ficción', 'Gabriel García Márquez'],
+            ['ficcion', 'Clásicos', 'Gabriel Garcia Marquez', 'Novela'],
+            'merge'
+        );
+        assert.deepEqual(merged, ['Ficción', 'Gabriel García Márquez', 'Clásicos', 'Novela']);
+    });
+
+    it('replaces existing values when replace mode is chosen', () => {
+        const replaced = mergeMultiValueSelection(
+            ['Antiguo'],
+            ['Nuevo', 'nuevo', '  ', 'Segundo'],
+            'replace'
+        );
+        assert.deepEqual(replaced, ['Nuevo', 'Segundo']);
+    });
+
+    it('handles empty or non-array current values cleanly', () => {
+        assert.deepEqual(mergeMultiValueSelection(undefined, ['Historia', 'Ensayo'], 'merge'), ['Historia', 'Ensayo']);
+        assert.deepEqual(mergeMultiValueSelection([], ['Historia'], 'merge'), ['Historia']);
     });
 });

@@ -10,22 +10,23 @@ Static Single Page Application (SPA) frontend for the Home Library platform, bui
 ## Architecture
 
 * **Static SPA Build:** Compiled ahead of time with `@sveltejs/adapter-static` into static HTML, CSS, and JavaScript, requiring no Node.js runtime in production.
-* **Progressive Web App (PWA):** Configured with `@vite-pwa/sveltekit` for installability and offline static asset caching.
-* **State Management:** Uses Svelte stores for JWT session state, active library selection, and synchronized UI updates.
-* **Internationalization (i18n):** Typed English (`en`) and Spanish (`es`) dictionaries covering all views, forms, and localized export filenames.
-* **Metadata Lookup and Scanning:** Integrates camera barcode scanning (`html5-qrcode`) and backend metadata proxy calls to pre-fill book entries from ISBN or OCLC identifiers.
+* **Progressive Web App (PWA):** Configured with `@vite-pwa/sveltekit` for installability and static asset caching.
+* **State and Preference Sync:** Uses Svelte stores for JWT session state, active library selection, and server-synced user preferences (`theme`, `locale`, shortcuts, autofill groups, and column layout) backed by local cache.
+* **Internationalization (i18n):** Typed English (`en`) and Spanish (`es`) dictionaries covering all views, dialogs, user guide entries, and localized export filenames.
+* **Metadata Lookup and Scanning:** Integrates camera barcode scanning (`html5-qrcode`), multi-provider lookup controls (Google Books, BNE, Open Library, OpenBD, Crossref), canonical normalization, per-item multi-value selection with add or replace modes, and a cover gallery lightbox.
+* **Library Management:** Supports isolated libraries, member roles (`owner`, `editor`, `viewer`), password-confirmed ownership transfer and deletion, last-library protection, and duplicate detection.
 
 ## Deployment Topology
 
 The application is built and served via a multi-stage Docker pipeline:
 
-1. **Build Stage (`node:20-alpine`):** Installs locked dependencies with `npm ci` and runs `npm run build` via `@sveltejs/adapter-static`.
-2. **Runtime Stage (`nginx:alpine`):** Copies only the compiled static assets and serves them through `nginx.conf` with SPA fallback routing to `index.html`.
+1. **Build Stage (`node:22-alpine`):** Installs locked dependencies with `npm ci` and runs `npm run build` via `@sveltejs/adapter-static`.
+2. **Runtime Stage (`nginx:alpine`):** Copies only the compiled static assets and serves them through `nginx.conf` with `client_max_body_size 6M`, gzip compression, reverse proxying for `/api/`, `/auth/`, and `/static/`, and SPA fallback routing to `index.html`.
 
 ## Local Development
 
 ### Prerequisites
-* Node.js 20+ (22 LTS recommended)
+* Node.js 22 LTS
 * npm
 
 ### Setup
@@ -43,18 +44,20 @@ Adjust `VITE_API_URL` and `VITE_AUTH_URL` in `.env` (see `.env.example`) to poin
 | Command | Action |
 | :--- | :--- |
 | `npm run dev` | Start the local Vite development server. |
+| `npm test` | Run Node unit tests for date formatting, sanitizer, subject taxonomy, and metadata normalization. |
 | `npm run check` | Run `svelte-kit sync` and TypeScript/Svelte typechecking (`svelte-check`). |
 | `npm run build` | Compile the production static SPA into `./build/`. |
 | `npm run preview` | Preview the compiled production build locally. |
 
-## Key Components
+## Key Modules
 
-* **API Client (`src/lib/api/client.ts`):** Typed `fetch` wrapper handling JWT headers, relative `/api/*` routing, and structured error handling.
-* **DataGrid and Forms:** Dual-container scrollable DataGrid with inline editing, bulk selection, and unified form sections (`CollapsibleFieldset`, `ChipInput`, `BarcodeScannerModal`).
+* **API Client (`src/lib/api/client.ts`):** Typed `fetch` wrapper handling JWT headers, password-confirmed destructive requests, relative `/api/*` routing, and structured `ApiError` responses.
+* **Views and Forms:** Virtualized Table (`DataGrid`) and Mosaic (`MosaicGrid`) views, `BookForm` with unsaved-changes guard, `ChipInput` with bulk clear, `AutofillCollisionModal`, `LibraryManagerModal`, `TransferLibraryModal`, and `SettingsModal`.
+* **Normalization (`src/lib/utils/`):** Bilingual subject taxonomy, metadata normalization, multi-value merge/replace helpers, and timezone-safe date formatting.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branching conventions, semantic versioning, and Conventional Commits guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching conventions, validation commands, and Conventional Commits guidelines.
 
 ## License
 

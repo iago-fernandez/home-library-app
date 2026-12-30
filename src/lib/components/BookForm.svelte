@@ -356,7 +356,6 @@
                         ? [metadata.cover_url]
                         : [];
 
-            // Map standard field labels for collision dialog
             const labels: Record<string, string> = {
                 title: $t.form.title,
                 subtitle: $t.form.subtitle,
@@ -415,14 +414,12 @@
             const conflicts: any[] = [];
             let clearedAnyError = false;
 
-            // Process proposed fields
             for (const [field, val] of Object.entries(proposed)) {
                 const currentVal = formData[field as keyof typeof formData];
                 const isEmpty = Array.isArray(currentVal) ? currentVal.length === 0 : !currentVal;
                 const isDifferent = !isEmpty && !areFieldValuesEquivalent(field, currentVal, val);
 
                 if (isEmpty) {
-                    // Auto apply if empty
                     (formData as any)[field] = val;
                     if (field === 'cover_url' && typeof val === 'string') {
                         imagePreviewUrl = val;
@@ -434,7 +431,6 @@
                     }
                     addHighlight(field);
                 } else if (isDifferent) {
-                    // It's a conflict
                     conflicts.push({
                         field,
                         label: labels[field] || field,
@@ -536,7 +532,6 @@
         }
     }
 
-    // Reactive watcher for special custom components that might not bubble Native events nicely:
     $: if (formData.title?.trim() && errors.title) {
         delete errors.title;
         errors = { ...errors };
@@ -1509,9 +1504,9 @@
         color: var(--danger-color);
     }
 
-    /* Perfectly targeted highlight that avoids double-borders on nested inputs like ChipInput */
-    .input-row.highlight-autofill > :global(input), 
-    .input-row.highlight-autofill > :global(select), 
+    /* Avoid double borders on nested inputs such as ChipInput */
+    .input-row.highlight-autofill > :global(input),
+    .input-row.highlight-autofill > :global(select),
     .input-row.highlight-autofill :global(textarea),
     .input-row.highlight-autofill > :global(.tags-container),
     .input-row.highlight-autofill > :global(.chip-input-container) {
@@ -1519,8 +1514,8 @@
         background-color: var(--secondary-color) !important;
         transition: all 0.3s ease;
     }
-    
-    /* Explicitly prevent inner inputs inside chips from receiving the highlight */
+
+    /* Exclude inner chip text inputs from autofill highlight */
     .input-row.highlight-autofill :global(.chip-input-container input) {
         background-color: transparent !important;
         border: none !important;

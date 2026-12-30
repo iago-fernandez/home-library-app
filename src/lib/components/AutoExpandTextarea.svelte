@@ -88,7 +88,7 @@
                 style={customStyle}
         ></textarea>
     </div>
-    
+
     {#if autocompleteField}
         <AutocompleteDropdown
             bind:this={autocompleteComponent}
@@ -156,5 +156,13 @@
         outline: 2px solid var(--focus-ring, rgba(59, 130, 246, 0.2));
         outline-offset: 0px;
         border-color: var(--input-focus, #3b82f6);
+    }
+
+    @media (max-width: 768px) {
+        .textarea-container::after {
+            padding: 12px;
+            font-size: 16px;
+            min-height: 44px;
+        }
     }
 </style>

@@ -1,41 +1,43 @@
 # Contributing
 
-Thank you for your interest in improving the Home Library App. This repository strictly adheres to modern frontend engineering standards, prioritizing robust typing, component reusability, and architectural cleanliness.
+Thank you for contributing to Home Library App. Changes should prioritize strict typing, clear component boundaries, and minimal complexity.
 
 ## Engineering Standards
 
-To maintain a highly optimized frontend architecture, all contributions must adhere to the following:
-
-* **TypeScript strictness:** All new variables, function parameters, and component props must be strictly typed. The use of `any` is prohibited. Interface definitions should reside in `src/lib/types`.
-* **Component Modularity:** Svelte components must be strictly scoped and encapsulate their own logic and CSS. Do not bleed CSS into global scopes unless establishing base layout variables in `app.css`.
-* **State Management:** All complex or shared application states (e.g., authentication, library selection) must be handled via Svelte Stores (`src/lib/stores`), not passed extensively via prop-drilling.
-* **i18n Compatibility:** Hardcoded strings in the UI are strictly prohibited. All user-facing text must be defined within the localized dictionaries (`src/lib/i18n/en.ts` and `es.ts`) and injected via the `$t` store.
+* **TypeScript Strictness:** Type new variables, parameters, and component props explicitly. Keep shared interfaces under `src/lib/types`.
+* **Component Modularity:** Keep Svelte components focused and scoped. Avoid global CSS outside shared tokens and layout utilities in `src/app.css`.
+* **Minimal Comments:** Rely on clear naming and strict typing. Use comments only to explain non-obvious invariants or constraints, and keep single-line comments free of trailing periods or numbered prefixes.
+* **State Management:** Manage shared application state (authentication, active library, preferences, dialogs) through Svelte stores in `src/lib/stores`.
+* **Localization:** Place all user-facing strings in `src/lib/i18n/en.ts` and `src/lib/i18n/es.ts` and keep `src/lib/i18n/types.ts` synchronized.
 
 ## Development Workflow
 
 1. **Fork and Clone** the repository.
-2. **Branching Strategy:**
-   * `feat/`: New Svelte components, UI flows, or API integrations.
-   * `fix/`: Resolution of layout shifts, reactivity bugs, or routing issues.
-   * `refactor/`: Component optimization, CSS cleanup, or typing enhancements.
-   * `docs/`: Content updates to technical documentation or User Guides.
-3. **Validation:** Ensure the project passes all checks and compilation steps before pushing code.
+2. **Branching Strategy:** Create a focused branch from an up-to-date `main` using a descriptive prefix:
+   * `feat/`: New components, UI flows, or API integrations.
+   * `fix/`: Bug fixes in reactivity, layout, routing, or state handling.
+   * `refactor/`: Component cleanup, helper extraction, or styling simplification.
+   * `chore/`: Dependency, build, formatting, or maintenance updates.
+   * `docs/`: Documentation or user guide updates.
+3. **Validation:** Run the same checks executed by CI before pushing:
    ```bash
+   npm test
    npm run check
    npm run build
    ```
 
 ## Commit Guidelines
 
-We use **Conventional Commits** to maintain a clean, semantic, and easily traceable history:
+Use Conventional Commits in English without forced scopes:
 
-* `feat(ui): implement batch editing grid for book selection`
-* `fix(auth): resolve JWT expiration infinite loop`
-* `refactor(components): extract auto-expanding textarea into isolated component`
-* `chore(config): update Nginx routing policy`
+* `feat: add transfer library confirmation modal`
+* `fix: align mobile cover button layout`
+* `refactor: extract shared book store update helpers`
+* `chore: update nginx upload body size limit`
 
 ## Pull Request Process
 
-* Provide a clear, bulleted description of the modifications using the infinitive tense.
-* Ensure your changes do not introduce new warnings in the browser console.
-* Squash intermediate commits to keep the repository history linear and atomic.
+* Use a Conventional Commit title in English.
+* Write the description as a bulleted list using imperative verbs, ending each bullet with a period.
+* Ensure tests, `svelte-check`, and the production build pass with zero errors or warnings.
+* Keep commits atomic and branches focused on a single concern.

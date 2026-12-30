@@ -15,6 +15,7 @@
     let isOpen = false;
     let selectElement: HTMLDivElement;
 
+    $: hasSelectedOption = options.some(o => o.value === value);
     $: selectedLabel = options.find(o => o.value === value)?.label || placeholder || $t.common.selectPlaceholder;
 
 
@@ -78,7 +79,7 @@
             searchString += event.key.toLowerCase();
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => searchString = '', 500);
-            
+
             const matchIndex = options.findIndex(o => o.label.toLowerCase().startsWith(searchString));
             if (matchIndex >= 0) {
                 focusedIndex = matchIndex;
@@ -109,7 +110,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="custom-select {customClass}" bind:this={selectElement} {id} on:keydown={handleKeydown}>
     <button type="button" class="select-button" on:click={toggleOpen}>
-        <span class="select-label">{selectedLabel}</span>
+        <span class="select-label" class:placeholder={!hasSelectedOption}>{selectedLabel}</span>
         <ChevronDown size={14} class="select-icon {isOpen ? 'open' : ''}" />
     </button>
 
@@ -171,6 +172,11 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .select-label.placeholder {
+        color: var(--text-muted);
+        font-weight: 400;
     }
 
     :global(.select-icon) {
@@ -240,7 +246,7 @@
         background-color: var(--primary-color);
         color: white;
     }
-    
+
     .select-option.focused:not(.selected) {
         background-color: var(--bg-color);
         outline: 1px solid var(--primary-color);
