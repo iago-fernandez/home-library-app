@@ -87,6 +87,13 @@
         inputElement.focus();
     }
 
+    function clearAllValues() {
+        values = [];
+        inputValue = '';
+        isAutocompleteOpen = false;
+        inputElement.focus();
+    }
+
     function handleInput() {
         if (autocompleteField) {
             isAutocompleteOpen = true;
@@ -165,6 +172,17 @@
             class="chip-input"
             autocomplete="off"
     />
+    {#if values.length >= 2}
+        <button
+            type="button"
+            class="chip-clear-all"
+            on:click|stopPropagation={clearAllValues}
+            title={$t.common.clear}
+            aria-label={$t.common.clear}
+        >
+            {$t.common.clear}
+        </button>
+    {/if}
     {#if autocompleteField}
         <AutocompleteDropdown
             bind:this={autocompleteComponent}
@@ -249,5 +267,26 @@
         color: var(--text-main);
         padding: 4px 0;
         margin: 0;
+    }
+
+    .chip-clear-all {
+        margin-left: auto;
+        align-self: center;
+        background: transparent;
+        border: none;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 11.5px;
+        font-weight: 500;
+        font-family: inherit;
+        color: var(--text-muted);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .chip-clear-all:hover {
+        color: var(--danger-color);
+        background-color: color-mix(in srgb, var(--danger-color) 8%, transparent);
     }
 </style>

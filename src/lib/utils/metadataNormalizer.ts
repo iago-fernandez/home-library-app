@@ -767,3 +767,31 @@ export function filterProposedMetadataByGroups(
 
     return filtered;
 }
+
+export function mergeMultiValueSelection(
+    current: unknown,
+    selectedFetched: readonly string[],
+    mode: 'merge' | 'replace'
+): string[] {
+    const result: string[] = [];
+    const seen = new Set<string>();
+
+    const appendUnique = (items: readonly unknown[]) => {
+        for (const item of items) {
+            if (typeof item !== 'string') continue;
+            const trimmed = item.trim();
+            if (!trimmed) continue;
+            const key = normalizeLookupKey(trimmed);
+            if (!seen.has(key)) {
+                seen.add(key);
+                result.push(trimmed);
+            }
+        }
+    };
+
+    if (mode === 'merge' && Array.isArray(current)) {
+        appendUnique(current);
+    }
+    appendUnique(selectedFetched);
+    return result;
+}

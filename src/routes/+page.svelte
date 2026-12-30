@@ -829,7 +829,7 @@
             />
         {/if}
         <button class="icon-btn library-manage-btn hidden-mobile" title={$t.libraryManager.manageLibraries} on:click={() => showLibraryManager = true}>
-            <Library size={18} />
+            <Settings size={18} />
         </button>
     </div>
 

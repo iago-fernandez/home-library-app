@@ -226,6 +226,8 @@ export interface TranslationDictionary {
         colCurrent: string;
         colFetched: string;
         applySelected: string;
+        autofillModeAdd: string;
+        autofillModeReplace: string;
         fetchPlaceholder: string;
         coverImage: string;
         coverPreviewAlt: string;
@@ -374,7 +376,7 @@ export interface TranslationDictionary {
         transferDesc: string;
         transferTargetUser: string;
         transferKeepEditor: string;
-        transferPasswordLabel: string;
+        confirmTransferLibrary: (libraryName: string, username: string) => string;
         transferBtn: string;
         transferSuccess: string;
         transferConflictError: string;
