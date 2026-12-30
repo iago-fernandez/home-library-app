@@ -157,4 +157,12 @@
         outline-offset: 0px;
         border-color: var(--input-focus, #3b82f6);
     }
+
+    @media (max-width: 768px) {
+        .textarea-container::after {
+            padding: 12px;
+            font-size: 16px;
+            min-height: 44px;
+        }
+    }
 </style>

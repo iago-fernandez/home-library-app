@@ -294,12 +294,20 @@ export const apiClient = {
         return response.json();
     },
 
-    async deleteAccount(): Promise<void> {
-        const response = await apiFetch(`${API_BASE_URL}/users/me`, {
-            method: 'DELETE',
-            headers: getHeaders()
-        });
-        if (!response.ok) throw new Error('Failed to delete account');
+    async deleteAccount(password: string): Promise<void> {
+        const response = await apiFetch(
+            `${API_BASE_URL}/users/me`,
+            {
+                method: 'DELETE',
+                headers: getHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ password })
+            },
+            true
+        );
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to delete account', response.status);
+        }
         this.logout();
     },
 
@@ -367,12 +375,20 @@ export const apiClient = {
         return response.json();
     },
 
-    async deleteLibrary(id: string): Promise<void> {
-        const response = await apiFetch(`${API_BASE_URL}/libraries/${id}`, {
-            method: 'DELETE',
-            headers: getHeaders()
-        });
-        if (!response.ok) throw new ApiError('Failed to delete library', response.status);
+    async deleteLibrary(id: string, password: string): Promise<void> {
+        const response = await apiFetch(
+            `${API_BASE_URL}/libraries/${id}`,
+            {
+                method: 'DELETE',
+                headers: getHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ password })
+            },
+            true
+        );
+        if (!response.ok) {
+            const errBody = await response.text();
+            throw new ApiError(errBody || 'Failed to delete library', response.status);
+        }
     },
 
     async getLibraryMembers(libraryId: string): Promise<LibraryMember[]> {

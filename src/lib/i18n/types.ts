@@ -318,6 +318,7 @@ export interface TranslationDictionary {
         passwordRequired: string;
         invalidPassword: string;
         accountUpdateError: string;
+        deleteAccountError: string;
         metadataProviderLabels: Record<string, string>;
         autofillGroupLabels: Record<string, string>;
     };
@@ -344,6 +345,8 @@ export interface TranslationDictionary {
         dangerZone: string;
         deleteDesc: string;
         deleteLibrary: string;
+        deleteError: string;
+        cannotDeleteLastLibrary: string;
         confirmDeleteLibrary: string;
         roleViewer: string;
         roleEditor: string;
@@ -375,6 +378,7 @@ export interface TranslationDictionary {
         transferBtn: string;
         transferSuccess: string;
         transferConflictError: string;
+        cannotTransferLastLibrary: string;
         transferError: string;
         duplicatesTab: string;
         duplicatesDesc: string;

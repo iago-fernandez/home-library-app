@@ -85,6 +85,7 @@
     $: sharedLibraries = localLibraries.filter(l => l.role !== 'owner');
     $: activeLib = localLibraries.find(l => l.id === selectedLibId) ?? null;
     $: isOwner = !!activeLib && activeLib.role === 'owner';
+    $: canRelinquishLibrary = isOwner && ownedLibraries.length > 1;
     $: memberIds = new Set(members.map(m => m.user_id));
 
     $: selectableUsers = availableUsers.filter(u => {
@@ -290,11 +291,7 @@
             return;
         }
         try {
-            if ($authStore.user) {
-                const isValid = await apiClient.login({ username: $authStore.user.username, password });
-                if (!isValid) throw new Error($t.settings.invalidPassword);
-            }
-            await apiClient.deleteLibrary(id);
+            await apiClient.deleteLibrary(id, password);
             await libraryStore.fetchLibraries();
             localLibraries = [...$libraryStore.libraries];
             if (selectedLibId === id) {
@@ -305,8 +302,14 @@
             }
             showDeleteLibConfirm = false;
             deleteLibError = '';
-        } catch {
-            deleteLibError = $t.settings.invalidPassword;
+        } catch (e) {
+            if (e instanceof ApiError && e.status === 401) {
+                deleteLibError = $t.settings.invalidPassword;
+            } else if (e instanceof ApiError && e.status === 409) {
+                deleteLibError = $t.libraryManager.cannotDeleteLastLibrary;
+            } else {
+                deleteLibError = $t.libraryManager.deleteError;
+            }
         }
     }
 
@@ -374,7 +377,9 @@
             if (e instanceof ApiError && e.status === 401) {
                 transferError = $t.settings.invalidPassword;
             } else if (e instanceof ApiError && e.status === 409) {
-                transferError = $t.libraryManager.transferConflictError;
+                transferError = !canRelinquishLibrary || e.message.toLowerCase().includes('only owned library')
+                    ? $t.libraryManager.cannotTransferLastLibrary
+                    : $t.libraryManager.transferConflictError;
             } else {
                 transferError = $t.libraryManager.transferError;
             }
@@ -618,7 +623,9 @@
                                     <section class="panel-section">
                                         <h4 class="section-title">{$t.libraryManager.transferTitle}</h4>
                                         <p class="section-desc">{$t.libraryManager.transferDesc}</p>
-                                        {#if transferUserOptions.length > 0}
+                                        {#if !canRelinquishLibrary}
+                                            <p class="section-muted">{$t.libraryManager.cannotTransferLastLibrary}</p>
+                                        {:else if transferUserOptions.length > 0}
                                             <div class="transfer-grid">
                                                 <div class="field-group">
                                                     <span class="field-label">{$t.libraryManager.transferTargetUser}</span>
@@ -669,8 +676,16 @@
                                     <section class="panel-section">
                                         <h4 class="section-title danger-title">{$t.libraryManager.dangerZone}</h4>
                                         <div class="danger-row">
-                                            <p class="section-desc">{$t.libraryManager.deleteDesc}</p>
-                                            <button class="btn-delete" on:click={() => { showDeleteLibConfirm = true; deleteLibError = ''; }}>
+                                            <p class="section-desc">{canRelinquishLibrary ? $t.libraryManager.deleteDesc : $t.libraryManager.cannotDeleteLastLibrary}</p>
+                                            <button
+                                                class="btn-delete"
+                                                disabled={!canRelinquishLibrary}
+                                                on:click={() => {
+                                                    if (!canRelinquishLibrary) return;
+                                                    showDeleteLibConfirm = true;
+                                                    deleteLibError = '';
+                                                }}
+                                            >
                                                 {$t.libraryManager.deleteLibrary}
                                             </button>
                                         </div>
@@ -1296,10 +1311,15 @@
         flex-shrink: 0;
     }
 
-    .btn-delete:hover {
+    .btn-delete:hover:not(:disabled) {
         background: #dc2626;
         border-color: #dc2626;
         color: #ffffff;
+    }
+
+    .btn-delete:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
     }
 
     .feedback-line {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import { t, locale } from '#lib/i18n';
-    import { apiClient } from '#lib/api/client';
+    import { apiClient, ApiError } from '#lib/api/client';
     import { authStore } from '#lib/stores/auth';
     import { dialogStore } from '#lib/stores/dialog';
     import ColumnSettings from './ColumnSettings.svelte';
@@ -65,17 +65,15 @@
         }
         
         try {
-            // Re-authenticate to ensure they know the password
-            if ($authStore.user) {
-                const isValid = await apiClient.login({ username: $authStore.user.username, password: pwd });
-                if (!isValid) throw new Error($t.settings.invalidPassword);
-            }
-            
-            await apiClient.deleteAccount();
+            await apiClient.deleteAccount(pwd);
             showDeleteConfirm = false;
             onClose();
-        } catch (e: any) {
-            deleteError = $t.settings.invalidPassword;
+        } catch (e: unknown) {
+            if (e instanceof ApiError && e.status === 401) {
+                deleteError = $t.settings.invalidPassword;
+            } else {
+                deleteError = $t.settings.deleteAccountError;
+            }
         }
     }
 
