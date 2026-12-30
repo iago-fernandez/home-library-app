@@ -61,7 +61,7 @@ function compareValues(baseOp: string, left: number | string, right: number | st
 
 export function evaluateAst(book: any, ast: any): boolean {
     if (!ast) return true;
-    
+
     if (ast.type === 'AND') {
         return ast.nodes.every((n: any) => evaluateAst(book, n));
     }
@@ -152,15 +152,15 @@ function sortBooks(books: Book[], sortBy: string, sortOrder: 'asc' | 'desc'): Bo
     return [...books].sort((a: any, b: any) => {
         let valA = a[sortBy];
         let valB = b[sortBy];
-        
+
         if (valA === undefined || valA === null) valA = '';
         if (valB === undefined || valB === null) valB = '';
-        
+
         if (typeof valA === 'string' && typeof valB === 'string') {
             const cmp = valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' });
             return sortOrder === 'asc' ? cmp : -cmp;
         }
-        
+
         if (valA < valB) return sortOrder === 'asc' ? -1 : 1;
         if (valA > valB) return sortOrder === 'asc' ? 1 : -1;
         return 0;
@@ -169,7 +169,7 @@ function sortBooks(books: Book[], sortBy: string, sortOrder: 'asc' | 'desc'): Bo
 
 function createBookStore() {
     const rawBooks = writable<Book[]>([]);
-    
+
     const selectedBookId = writable<string | null>(null);
     const selectedIdsList = writable<string[]>([]);
     const pendingFocusBookId = writable<string | null>(null);
@@ -209,7 +209,7 @@ function createBookStore() {
         [rawBooks, filterQuery, sortParam, orderParam],
         ([$rawBooks, $filterQuery, $sortParam, $orderParam]) => {
             let result = $rawBooks;
-            
+
             if ($filterQuery) {
                 try {
                     const ast = JSON.parse($filterQuery);
@@ -218,15 +218,15 @@ function createBookStore() {
                     console.error("Error parsing filter AST", e);
                 }
             }
-            
+
             if ($sortParam && $orderParam) {
                 result = sortBooks(result, $sortParam, $orderParam);
             }
-            
+
             return result;
         }
     );
-    
+
     const totalBooks = derived(derivedBooks, $derivedBooks => $derivedBooks.length);
 
     function replaceBookInStore(id: string, replacement: Book) {
@@ -299,7 +299,7 @@ function createBookStore() {
                 let currentOffset = 0;
                 const chunkLimit = 5000;
                 let hasMore = true;
-                
+
                 // Fetch the first 100 items for instant UI render
                 const initialResponse = await apiClient.getBooks(
                     100,
@@ -309,10 +309,10 @@ function createBookStore() {
                     undefined,
                     get(libraryStore).activeLibraryId || undefined
                 );
-                
+
                 if (reqId !== currentRequestId) return;
                 rawBooks.set(initialResponse.data);
-                
+
                 if (initialResponse.data.length === 0 || initialResponse.data.length >= initialResponse.total) {
                     hasMore = false;
                 } else {
@@ -329,16 +329,16 @@ function createBookStore() {
                         undefined,
                         get(libraryStore).activeLibraryId || undefined
                     );
-                    
+
                     if (reqId !== currentRequestId) break;
-                    
+
                     rawBooks.update(current => {
                         const combined = [...current, ...response.data];
                         return combined.filter((book, index, self) =>
                             index === self.findIndex((b) => b.id === book.id)
                         );
                     });
-                    
+
                     if (currentOffset + response.data.length >= response.total || response.data.length === 0) {
                         hasMore = false;
                     } else {

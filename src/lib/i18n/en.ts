@@ -482,65 +482,65 @@ export const en: TranslationDictionary = {
             introduction: 'Introduction',
             interface: 'User Interface',
             addingBooks: 'Adding Books',
-            editingDeleting: 'Editing & Deleting',
-            searchFilter: 'Search & Filters',
+            editingDeleting: 'Editing and Deleting',
+            searchFilter: 'Search and Filters',
             libraries: 'Library Management',
             shortcuts: 'Keyboard Shortcuts',
-            limitations: 'Limitations & Tips'
+            limitations: 'Limitations and Tips'
         },
         introduction: {
             title: 'Welcome to Home Library',
-            p1: 'Home Library is a comprehensive and secure application designed to digitally manage your physical book collection. It offers tools for cataloging, organizing, and finding your books instantly.',
-            p2: 'This guide will walk you through all the features available to help you get the most out of your library.'
+            p1: 'Home Library is a web application designed to organize and manage your physical book collection. It provides tools for cataloging, filtering, and finding books quickly across devices.',
+            p2: 'This guide summarizes the main features available in the application.'
         },
         interface: {
             title: 'Understanding the Interface',
-            topbar: 'The Top Bar',
-            topbarDesc: 'Located at the top of the screen, it contains the main application menu (File, Edit, View, Tools, Help), a quick search bar, the theme switcher, and your user profile settings.',
-            workspace: 'The Workspace',
-            workspaceDesc: 'The main area where your books are displayed. You can switch between different views using the top right icons.',
+            topbar: 'Top Bar and Toolbar',
+            topbarDesc: 'The top bar holds the main menu (File, Edit, View, Tools, Help), the active library selector, and the library management gear button. The right toolbar provides quick actions for adding, exporting, multi-selecting, searching, and filtering books.',
+            workspace: 'Settings and Preferences',
+            workspaceDesc: 'Open Tools > Settings to configure language, accent color, zoom level, date format, metadata sources, autofill groups, and keyboard shortcuts. Preferences sync with the server across browsers and devices.',
             views: 'Views (Table vs Mosaic)',
-            viewsDesc: 'Use the Table view for a detailed, spreadsheet-like list of your books. Use the Mosaic view for a beautiful, visual gallery of your book covers.'
+            viewsDesc: 'Use the bottom-right toggle to switch between the Table view for detailed editing and the Mosaic view for a cover-focused gallery.'
         },
         addingBooks: {
             title: 'Adding Books to your Library',
-            isbn: 'Auto-fill by ISBN',
-            isbnDesc: 'Click "Add Book" and type the ISBN. Click "Auto-fill from Open Library" to automatically fetch the title, author, publish date, and cover image from the internet.',
+            isbn: 'Auto-fill by ISBN or Identifier',
+            isbnDesc: 'Open "Add Book", enter an ISBN, ISSN, OCLC, or Open Library ID, and click "Auto-fill". The app queries your enabled providers (Google Books, BNE, Open Library, OpenBD, and Crossref), normalizes metadata to your language, and lets you choose individual values or covers when reviewing changes.',
             barcode: 'Barcode Scanner (Mobile/Webcam)',
-            barcodeDesc: 'Click the camera icon next to the ISBN field. Point your camera at the barcode on the back of the book. The app will scan it and fetch the details automatically. (Requires HTTPS)',
+            barcodeDesc: 'Click "Scan code" next to the identifier field and point your camera at the barcode on the back of the book. The app scans it and fetches metadata automatically (requires HTTPS).',
             manual: 'Manual Entry',
-            manualDesc: 'If a book is too old to have an ISBN, you can manually type all the information and even upload your own cover image from your device.'
+            manualDesc: 'For older editions or books without an ISBN, fill in the details manually, upload an image file, take a photo, or paste a cover URL.'
         },
         editingDeleting: {
             title: 'Editing and Deleting Books',
             edit: 'Editing a Book',
-            editDesc: 'Click on a book to select it, then click the pencil icon at the bottom of the screen to edit any of its details.',
+            editDesc: 'Click on a book to select it, then click the pencil icon to edit its fields. Unsaved changes are protected with a confirmation dialog before switching or closing.',
             batchEdit: 'Batch Editing',
-            batchEditDesc: 'Hold Ctrl (or use the multi-select tool) to select multiple books. Click the pencil icon to edit properties like Room, Bookcase, or Loan Status for all selected books at once.',
+            batchEditDesc: 'Use multi-select (or Ctrl+click) to select multiple books, then click the pencil icon to update shared fields such as room, bookcase, or loan status in bulk.',
             delete: 'Deleting Books',
-            deleteDesc: 'Select one or more books and click the trash can icon. A confirmation dialog will appear to prevent accidental deletions.'
+            deleteDesc: 'Select one or more books and click the trash icon. A confirmation dialog prevents accidental deletions.'
         },
         searchFilter: {
             title: 'Searching and Filtering',
             search: 'Quick Search',
-            searchDesc: 'Use the search bar in the top menu (or press Ctrl+K) to quickly find books by title, author, or ISBN in your current view.',
+            searchDesc: 'Use the search button in the toolbar (or press Ctrl+F) to find matches across visible columns in the active library.',
             filters: 'Advanced Filters',
-            filtersDesc: 'Click the filter icon at the bottom to build complex queries. You can filter by any attribute (e.g., Pages > 300, AND Author contains "Tolkien", AND NOT Loaned).'
+            filtersDesc: 'Click the filter icon to build structured rules (for example, pages greater than 300 and author contains "Tolkien").'
         },
         libraries: {
             title: 'Library Management',
             concept: 'What are Libraries?',
-            conceptDesc: 'Libraries are separate collections. You can have a "Main Library" for your home, and a "Summer House Library" for another location. Books belong to one specific library.',
-            sharing: 'Sharing Libraries',
-            sharingDesc: 'You can invite other registered users to view or edit your library from the Library Manager (File > Manage Libraries). This is perfect for sharing a collection with family members.'
+            conceptDesc: 'Libraries are isolated collections. Create separate libraries for different homes or topics. Each book belongs to one library and can be moved between writable libraries.',
+            sharing: 'Sharing, Roles, and Duplicates',
+            sharingDesc: 'From File > Manage Libraries (or the top-right gear button), share libraries with Viewer or Editor roles, transfer ownership with password confirmation, or check potential duplicate books.'
         },
         shortcuts: {
             title: 'Keyboard Shortcuts',
-            desc: 'Speed up your workflow with these keyboard shortcuts. You can customize them in Tools > Settings.'
+            desc: 'Use keyboard shortcuts for frequent actions and customize them in Tools > Settings.'
         },
         limitations: {
-            title: 'Limitations & Tips',
-            p1: 'Note that the auto-fill feature relies on Open Library and Google Books databases. Very rare or local editions might not be found automatically. If your camera scanner is slow, ensure you have good lighting and the barcode is in focus.'
+            title: 'Limitations and Tips',
+            p1: 'Auto-fill relies on external bibliographic catalogs, so rare or local editions may require manual entry. For barcode scanning, ensure good lighting and steady focus.'
         }
     }
 };

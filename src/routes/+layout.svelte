@@ -164,9 +164,9 @@
                                 class="gateway-input"
                                 style="padding-right: 40px;"
                         />
-                        <button 
-                            type="button" 
-                            class="pwd-toggle-btn" 
+                        <button
+                            type="button"
+                            class="pwd-toggle-btn"
                             on:click={() => showPassword = !showPassword}
                             title={$t.settings.togglePassword}
                         >
@@ -398,14 +398,14 @@
         line-height: 1.4;
     }
 
-    /* Mobile Gateway Adjustments */
+    /* Mobile layout */
     @media (max-width: 768px) {
         .gateway-container {
             padding: 32px 24px;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             margin-top: 60px; /* Make space for top-right toggles */
         }
-        
+
         .gateway-title {
             font-size: 22px;
             margin-bottom: 24px;
@@ -416,7 +416,7 @@
             right: 16px;
             padding: 8px 12px; /* Bigger hit target */
         }
-        
+
         .theme-selector-container {
             top: 16px;
             right: 76px;

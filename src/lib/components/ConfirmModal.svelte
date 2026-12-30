@@ -41,11 +41,11 @@
             <div class="modal-header" class:danger={$dialogStore.isDanger}>
                 <h2>{$dialogStore.title}</h2>
             </div>
-            
+
             <div class="modal-body">
                 <p>{$dialogStore.message}</p>
             </div>
-            
+
             <div class="modal-footer">
                 <button type="button" class="btn-cancel" on:click={handleCancel}>
                     {$dialogStore.cancelText || $t.common.cancel}

@@ -32,7 +32,7 @@
     }
 
 
-    
+
     function toggleSortOrder() {
         const newOrder = currentOrder === 'asc' ? 'desc' : 'asc';
         bookStore.applySort(currentSort, newOrder);
@@ -63,7 +63,7 @@
         if (['cover_url', 'catalog_number', 'created_at', 'updated_at'].includes(colId)) return;
         if (!$canEditActiveLibrary && !PERSONAL_EDITABLE_FIELDS.has(colId)) return;
         editingCellId = `${bookId}-${colId}`;
-        
+
         const type = getInputType(colId);
 
         if (colId === 'publish_date' || colId === 'original_publish_date') {
@@ -93,12 +93,12 @@
         editingCellId = null;
         justFinishedEditing = true;
         setTimeout(() => { justFinishedEditing = false; }, 150);
-        
+
         const book = books.find(b => b.id === bookId);
         if (!book) return;
         const rawValue = book[colId as keyof typeof book];
         const type = getInputType(colId);
-        
+
         let finalValue: any = editValue;
         if (colId === 'publish_date' || colId === 'original_publish_date') {
             if (/^\d{4}$/.test(editValue)) {
@@ -177,14 +177,14 @@
                 lastSelectedIndex = index;
             }
         }
-        
+
         bookStore.selectedIds.set(newSelection);
         bookStore.selectedId.set(newSelection.length === 1 ? newSelection[0] : null);
     }
 
     function formatAttribute(book: any, attrId: string): string {
         const val = book[attrId];
-        
+
         if (['publish_date', 'original_publish_date', 'purchase_date', 'date_started', 'date_finished', 'loan_date', 'expected_return_date', 'created_at', 'updated_at'].includes(attrId)) {
             return formatDate(val, $activeDateFormat, $locale || 'en', attrId);
         }
@@ -211,19 +211,19 @@
     let matchIndices: number[] = [];
     let currentMatchIndex = -1;
     let localSearchInput: HTMLInputElement;
-    
+
     let isMounted = false;
     let isMobile = false;
     let scrollContainer: HTMLDivElement | undefined;
     let containerWidth = 1000;
-    
+
     $: itemsPerRow = isMobile
         ? (containerWidth < 540 ? 2 : Math.max(2, Math.floor(containerWidth / 176)))
         : Math.max(1, Math.floor(containerWidth / (160 + 16)));
     $: gridGap = isMobile ? 10 : 16;
     $: gridPadding = isMobile ? 10 : 16;
-    
-    $: rowChunks = books.reduce((resultArray, item, index) => { 
+
+    $: rowChunks = books.reduce((resultArray, item, index) => {
         const chunkIndex = Math.floor(index / itemsPerRow);
         if(!resultArray[chunkIndex]) {
             resultArray[chunkIndex] = [];
@@ -233,7 +233,7 @@
     }, [] as any[][]);
 
     $: rowHeight = (isMobile ? 186 : 220) + ($activeMosaicAttributes.length * (isMobile ? 22 : 24));
-    
+
     let virtualizerOptions: any;
     $: virtualizerOptions = {
         count: rowChunks.length,
@@ -337,7 +337,7 @@ $: searchColumns = [
             });
         }
     }
-    
+
 
     function handleEmptySpaceClick(e: MouseEvent) {
         const target = e.target as HTMLElement;
@@ -350,8 +350,8 @@ $: searchColumns = [
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="mosaic-wrapper" on:click={handleEmptySpaceClick}>
-    
-    
+
+
     <div class="mosaic-header-container">
         <div class="sort-controls">
             <span class="sort-label">{$t.grid.sortBy}:</span>
@@ -384,7 +384,7 @@ $: searchColumns = [
             <div style="height: {$virtualizer.getTotalSize() + (isMobile ? 84 : 0)}px; width: 100%; position: relative;">
                 {#each virtualItems as virtualRow (virtualRow.index)}
                     {@const row = rowChunks[virtualRow.index]}
-                    <div 
+                    <div
                         style="position: absolute; top: 0; left: 0; width: 100%; transform: translateY({virtualRow.start}px); display: grid; grid-template-columns: repeat({itemsPerRow}, minmax(0, 1fr)); gap: {gridGap}px; padding: {gridPadding}px; box-sizing: border-box;"
                         data-index={virtualRow.index}
                     >
@@ -617,7 +617,7 @@ $: searchColumns = [
         font-weight: 500;
         margin-left: 4px;
     }
-    
+
     .inline-edit-input {
         width: 100%;
         background: var(--bg-color);

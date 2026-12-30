@@ -63,7 +63,7 @@
             deleteError = $t.settings.passwordRequired;
             return;
         }
-        
+
         try {
             await apiClient.deleteAccount(pwd);
             showDeleteConfirm = false;
@@ -232,7 +232,7 @@
                                     {$t.settings.deleteAccountBtn}
                                 </button>
                             </div>
-                            
+
                         {:else}
                             <p>{$t.settings.notLoggedIn}</p>
                         {/if}
@@ -288,9 +288,9 @@
                             <div id="sec-zoom" class="setting-group" style="padding-bottom: 1rem;">
                                 <div class="form-group">
                                     <h3 class="section-title" style="margin-bottom: 12px;">{$t.settings.zoomLevel} ({$zoomLevel}%)</h3>
-                                    <input 
-                                        type="range" 
-                                        min="50" max="200" step="5" 
+                                    <input
+                                        type="range"
+                                        min="50" max="200" step="5"
                                         bind:value={$zoomLevel}
                                         class="zoom-slider"
                                     />
@@ -430,7 +430,7 @@
                                                 action === 'zoomReset' ? $t.menu.zoomReset :
                                                 action
                                             }</span>
-                                            <div 
+                                            <div
                                                 class="shortcut-btn"
                                                 class:capturing={capturingKey === action}
                                                 tabindex="0"
@@ -453,7 +453,7 @@
                                                         e.shiftKey ? 'shift' : '',
                                                         e.key.toLowerCase()
                                                     ].filter(Boolean).join('+');
-                                                    
+
                                                     activeShortcuts.update(sc => ({ ...sc, [action]: newCombo }));
                                                     e.currentTarget.blur();
                                                 }}
@@ -486,7 +486,7 @@
 </div>
 
 {#if showDeleteConfirm}
-    <DeleteAccountModal 
+    <DeleteAccountModal
         error={deleteError}
         on:confirm={executeDeleteAccount}
         on:cancel={() => { showDeleteConfirm = false; deleteError = ''; }}
@@ -689,7 +689,7 @@
     .zoom-slider:focus {
         box-shadow: none;
     }
-    
+
     .btn-delete {
         background-color: transparent;
         border: 1px solid var(--border-color);
@@ -926,7 +926,7 @@
         font-weight: 500;
         letter-spacing: 0.5px;
     }
-    
+
     :global(.dateformat-select .select-button),
     :global(.dateformat-select .select-option:not(.selected)) {
         color: var(--text-muted) !important;

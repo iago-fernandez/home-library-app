@@ -88,7 +88,7 @@
                 style={customStyle}
         ></textarea>
     </div>
-    
+
     {#if autocompleteField}
         <AutocompleteDropdown
             bind:this={autocompleteComponent}

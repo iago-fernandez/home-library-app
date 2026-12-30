@@ -29,7 +29,7 @@
     const orderConfig = bookStore.orderConfig;
     const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-    
+
     let scrollContainer: HTMLDivElement;
     let headerContainer: HTMLDivElement;
     let draggedColumnId: string | null = null;
@@ -64,7 +64,7 @@
         newCols.splice(toIndex, 0, removed);
         return newCols;
     }
-    
+
     function cancelEdit() {
 
         editingCellId = null;
@@ -105,7 +105,7 @@
         if (['cover_url', 'catalog_number', 'created_at', 'updated_at'].includes(colId)) return;
         if (!$canEditActiveLibrary && !PERSONAL_EDITABLE_FIELDS.has(colId)) return;
         editingCellId = `${bookId}-${colId}`;
-        
+
         const type = getInputType(colId);
 
         if (colId === 'publish_date' || colId === 'original_publish_date') {
@@ -135,12 +135,12 @@
         editingCellId = null;
         justFinishedEditing = true;
         setTimeout(() => { justFinishedEditing = false; }, 150);
-        
+
         const book = $bookStore.find(b => b.id === bookId);
         if (!book) return;
         const rawValue = book[colId as keyof typeof book];
         const type = getInputType(colId);
-        
+
         let originalValueFormatted: any = rawValue;
         if (Array.isArray(rawValue)) originalValueFormatted = rawValue.join(', ');
         else if (type === 'checkbox') originalValueFormatted = !!rawValue;
@@ -190,7 +190,7 @@
     function getCellData(book: any, colId: string): string {
         if (!book) return '';
         const val = book[colId];
-        
+
         if (['publish_date', 'original_publish_date', 'purchase_date', 'date_started', 'date_finished', 'loan_date', 'expected_return_date', 'created_at', 'updated_at'].includes(colId)) {
             return formatDate(val, $activeDateFormat, $locale || 'en', colId);
         }
@@ -321,7 +321,7 @@
             .join(' · ');
     }
 
-    // Background sync fetches everything. No need for infinite scroll.
+    // Background sync loads the full catalog, so infinite scroll is unnecessary
 
     let localSearchQuery = '';
     let localSearchColumn = 'all';
@@ -434,7 +434,7 @@
             executeRowClick(event.ctrlKey || event.metaKey, event.shiftKey, id, index);
             return;
         }
-        
+
         if (event instanceof MouseEvent) {
             if (event.detail > 1) {
                 clearTimeout(clickTimeout);
@@ -513,8 +513,8 @@
                                             e.preventDefault();
                                             return;
                                         }
-                                        if(e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; 
-                                        draggedColumnId = header.column.id; 
+                                        if(e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                                        draggedColumnId = header.column.id;
                                     }}
                                     on:dragover={(e) => { if(header.column.id !== draggedColumnId) { e.preventDefault(); dragOverColumnId = header.column.id; } }}
                                     on:dragleave={() => { if(dragOverColumnId === header.column.id) dragOverColumnId = null; }}
@@ -742,7 +742,7 @@
     }
 
     .table-wrapper { display: flex; flex-direction: column; flex: 1; min-height: 0; background-color: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden; transition: border-color 0.2s; position: relative; }
-    
+
     .grid-header-container {
         overflow-x: hidden;
         overflow-y: scroll;
@@ -752,12 +752,12 @@
         scrollbar-width: auto;
         scrollbar-color: transparent var(--bg-color);
     }
-    
+
     .grid-header-container::-webkit-scrollbar-thumb {
         background-color: transparent !important;
         border-color: transparent !important;
     }
-    
+
     .grid-header-container::-webkit-scrollbar-track {
         background-color: var(--bg-color) !important;
     }
@@ -777,16 +777,16 @@
 
 
     .scroll-container { flex: 1; overflow: auto; position: relative; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; overscroll-behavior-x: contain; }
-    
-    :global(.animating-panel .scroll-container) { 
-        overflow-x: hidden !important; 
+
+    :global(.animating-panel .scroll-container) {
+        overflow-x: hidden !important;
         scrollbar-width: none !important;
     }
     :global(.animating-panel .scroll-container::-webkit-scrollbar:horizontal) {
         display: none !important;
         height: 0 !important;
     }
-    
+
     .grid-table-inner { position: relative; min-height: 100%; will-change: transform; transform: translateZ(0); }
 
     .grid-header {
@@ -798,7 +798,7 @@
 
     .header-row { display: flex; min-width: 100%; }
     .virtual-inner { position: relative; }
-    
+
     .empty-state {
         padding: 100px 24px;
         color: var(--text-muted);
@@ -879,7 +879,7 @@
         white-space: nowrap;
         min-width: 0;
     }
-    
+
     .cell.is-editing {
         overflow: visible;
         z-index: 10;

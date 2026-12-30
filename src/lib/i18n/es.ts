@@ -490,57 +490,57 @@ export const es: TranslationDictionary = {
         },
         introduction: {
             title: 'Bienvenido a Home Library',
-            p1: 'Home Library es una herramienta diseñada para catalogar tu colección física de libros. Te permite organizar, filtrar y encontrar cualquier ejemplar de forma instantánea.',
-            p2: 'Esta breve guía repasa las funciones principales de la aplicación.'
+            p1: 'Home Library es una aplicación web diseñada para organizar y gestionar tu colección física de libros. Permite catalogar, filtrar y localizar ejemplares rápidamente desde cualquier dispositivo.',
+            p2: 'Esta guía resume las funciones principales disponibles.'
         },
         interface: {
             title: 'Interfaz principal',
-            topbar: 'Barra superior',
-            topbarDesc: 'Contiene el menú principal, la búsqueda rápida y los accesos a tu perfil y ajustes visuales.',
-            workspace: 'Área de trabajo',
-            workspaceDesc: 'El panel central donde interactúas con tu colección. Puedes alternar la forma en la que se muestran los libros desde los controles superiores.',
-            views: 'Vista de tabla vs cuadrícula',
-            viewsDesc: 'La vista de tabla es ideal para gestionar datos masivos al estilo Excel. La cuadrícula ofrece una experiencia mucho más visual centrada en las portadas.'
+            topbar: 'Barra superior y acciones',
+            topbarDesc: 'La barra superior contiene el menú principal (Archivo, Editar, Ver, Herramientas, Ayuda), el selector de biblioteca y el engranaje para gestionar bibliotecas. La barra lateral derecha agrupa las acciones de añadir, exportar, selección múltiple, búsqueda y filtros.',
+            workspace: 'Ajustes y preferencias',
+            workspaceDesc: 'Desde Herramientas > Ajustes puedes configurar idioma, color de acento, zoom, formato de fecha, fuentes de metadatos, grupos de autocompletado y atajos. Las preferencias se sincronizan con el servidor.',
+            views: 'Vista de tabla y mosaico',
+            viewsDesc: 'Usa el selector inferior derecho para alternar entre la vista de tabla (edición detallada) y la vista de mosaico (galería de portadas).'
         },
         addingBooks: {
             title: 'Añadir ejemplares',
-            isbn: 'Búsqueda inteligente por ISBN',
-            isbnDesc: 'Haz clic en "Añadir libro" e introduce un ISBN. Al pulsar en "Autocompletar", la aplicación descargará todos los metadatos y la portada directamente desde internet.',
-            barcode: 'Escáner integrado',
-            barcodeDesc: 'Usa el icono de la cámara para escanear el código de barras de un libro con tu dispositivo. (Requiere conexión segura HTTPS).',
+            isbn: 'Autocompletado por ISBN o identificador',
+            isbnDesc: 'Abre "Añadir libro", introduce un ISBN, ISSN, OCLC o ID de Open Library y pulsa "Autocompletar". La app consulta tus fuentes activas (Google Books, BNE, Open Library, OpenBD y Crossref), normaliza los datos a tu idioma y permite elegir valores individuales y portadas en la revisión.',
+            barcode: 'Escáner de código de barras',
+            barcodeDesc: 'Pulsa "Escanear código" junto al identificador y apunta la cámara al código de barras del libro. La app busca los metadatos automáticamente (requiere HTTPS).',
             manual: 'Inserción manual',
-            manualDesc: 'Para libros antiguos sin ISBN, puedes rellenar la ficha manualmente y subir una fotografía propia para la portada.'
+            manualDesc: 'Para libros antiguos o sin ISBN, rellena los campos manualmente, sube una imagen, haz una foto o pega la URL de la portada.'
         },
         editingDeleting: {
-            title: 'Mantenimiento del catálogo',
+            title: 'Edición y borrado',
             edit: 'Editar un libro',
-            editDesc: 'Selecciona cualquier libro y utiliza el icono del lápiz en la barra de herramientas inferior para modificar su ficha.',
+            editDesc: 'Selecciona un libro y pulsa el icono del lápiz para modificar su ficha. Si tienes cambios sin guardar, la app pide confirmación antes de cambiar o cerrar.',
             batchEdit: 'Edición múltiple',
-            batchEditDesc: 'Selecciona varios libros a la vez (manteniendo pulsado Ctrl o activando el modo selección múltiple). Al pulsar en editar, podrás cambiar propiedades comunes (como la estantería o el estado de lectura) para todos los libros de golpe.',
-            delete: 'Eliminar',
-            deleteDesc: 'Selecciona los libros que desees retirar y pulsa el icono de la papelera.'
+            batchEditDesc: 'Activa la selección múltiple (o usa Ctrl+clic) para elegir varios libros y editar propiedades comunes como ubicación o estado de préstamo a la vez.',
+            delete: 'Eliminar libros',
+            deleteDesc: 'Selecciona uno o varios libros y pulsa la papelera. Aparecerá un diálogo de confirmación para evitar borrados accidentales.'
         },
         searchFilter: {
             title: 'Búsquedas y filtros',
             search: 'Búsqueda rápida',
-            searchDesc: 'Utiliza la barra superior (Ctrl+K) para buscar texto en las columnas visibles de tu vista actual.',
+            searchDesc: 'Pulsa el botón de búsqueda de la barra lateral (o Ctrl+F) para localizar texto en las columnas visibles de la biblioteca activa.',
             filters: 'Filtros avanzados',
-            filtersDesc: 'El icono de filtro en la barra inferior te permite crear condiciones precisas (ejemplo: Libros con más de 300 páginas Y que no estén prestados).'
+            filtersDesc: 'El icono de filtro permite combinar condiciones (por ejemplo, más de 300 páginas y autor contiene "Tolkien").'
         },
         libraries: {
             title: 'Múltiples bibliotecas',
             concept: '¿Qué es una biblioteca?',
-            conceptDesc: 'Son espacios aislados. Puedes tener una "Biblioteca Principal" y otra separada para "Libros del trabajo". Cada libro pertenece exclusivamente a una.',
-            sharing: 'Compartir colecciones',
-            sharingDesc: 'Puedes dar acceso de lectura o edición a otros miembros de la red desde el gestor de bibliotecas.'
+            conceptDesc: 'Son colecciones aisladas. Puedes tener distintas bibliotecas según ubicación o temática; cada libro pertenece a una biblioteca y puede moverse entre tus bibliotecas con permiso de edición.',
+            sharing: 'Compartir, roles y duplicados',
+            sharingDesc: 'Desde Archivo > Gestionar bibliotecas (o el engranaje superior derecho) puedes compartir acceso como lector o editor, transferir la propiedad con contraseña y detectar posibles duplicados.'
         },
         shortcuts: {
             title: 'Atajos de teclado',
-            desc: 'Agiliza tu flujo de trabajo con las combinaciones de teclas disponibles en Ajustes > Atajos.'
+            desc: 'Usa atajos para las acciones más frecuentes y personalízalos en Herramientas > Ajustes.'
         },
         limitations: {
             title: 'Consejos prácticos',
-            p1: 'El sistema de autocompletado consulta bases de datos globales (OpenLibrary, Google Books). Es posible que no encuentre ediciones muy específicas o locales. Si utilizas el escáner de cámara, asegúrate de tener buena iluminación para un reconocimiento rápido.'
+            p1: 'El autocompletado depende de catálogos bibliográficos externos, por lo que algunas ediciones raras o locales pueden requerir introducción manual. Para el escáner de cámara, procura buena iluminación y enfoque estable.'
         }
     }
 };

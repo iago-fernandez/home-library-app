@@ -12,27 +12,25 @@ export function formatDate(dateString: string | number | undefined | null, forma
     if (isNaN(date.getTime())) return raw;
 
     const pad = (n: number) => n.toString().padStart(2, '0');
-    
-    // Pure dates from DB arrive as 'YYYY-MM-DD' (no 'T', length 10).
-    // The Date constructor parses these as midnight UTC.
-    // To prevent local timezone shifting the date to the previous day, we must use getUTC* methods.
+
+    /* Pure DB dates arrive as YYYY-MM-DD and parse as midnight UTC, so use getUTC* methods to prevent local timezone day shifts. */
     const isPureDate = !normalized.includes('T');
 
 
     const yearRaw = isPureDate ? date.getUTCFullYear() : date.getFullYear();
-    
+
     if (fieldName === 'publish_date' || fieldName === 'original_publish_date') {
         return yearRaw.toString();
     }
-    
+
     const monthRaw = isPureDate ? date.getUTCMonth() + 1 : date.getMonth() + 1;
 
     const dayRaw = isPureDate ? date.getUTCDate() : date.getDate();
-    
+
     const year = yearRaw;
     const month = pad(monthRaw);
     const day = pad(dayRaw);
-    
+
     const hours = isPureDate ? '00' : pad(date.getHours());
     const minutes = isPureDate ? '00' : pad(date.getMinutes());
     const seconds = isPureDate ? '00' : pad(date.getSeconds());
@@ -57,8 +55,8 @@ export function formatDate(dateString: string | number | undefined | null, forma
         case 'yyyy-mm-dd':
             return `${year}-${month}-${day}`;
         default:
-            return isPureDate 
-                ? `${day}/${month}/${year}` 
+            return isPureDate
+                ? `${day}/${month}/${year}`
                 : `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
     }
 }

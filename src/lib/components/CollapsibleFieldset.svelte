@@ -8,7 +8,6 @@
     export let defaultOpen: boolean = true;
     export let forceOpen: boolean = false;
 
-    // Reactively determine if it should be open
     $: isOpen = forceOpen || ($formSectionStates[id] !== undefined ? $formSectionStates[id] : defaultOpen);
 
     function toggle() {
@@ -36,7 +35,7 @@
             {sectionTitle}
         </div>
     </div>
-    
+
     {#if isOpen}
         <div class="section-content" transition:slide={{ duration: 200 }}>
             <slot />
@@ -52,7 +51,7 @@
         border: 1px solid color-mix(in srgb, var(--border-color) 40%, transparent);
         border-radius: 8px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        overflow: hidden; 
+        overflow: hidden;
         flex-shrink: 0;
         margin-bottom: 0;
     }
@@ -76,7 +75,7 @@
     .collapsible-header:hover {
         background-color: color-mix(in srgb, var(--text-main) 3%, transparent);
     }
-    
+
     .collapsible-header:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: -2px;

@@ -4,7 +4,7 @@
     import { t } from '#lib/i18n';
 
     export let isOpen: boolean = false;
-    
+
     const dispatch = createEventDispatcher();
     let videoElement: HTMLVideoElement;
     let canvasElement: HTMLCanvasElement;
@@ -19,11 +19,11 @@
 
     async function startCamera() {
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ 
-                video: { 
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
                     facingMode: 'environment',
                     aspectRatio: { ideal: 0.666 } // Ideal book cover ratio 2:3
-                } 
+                }
             });
             if (videoElement) {
                 videoElement.srcObject = stream;
@@ -52,14 +52,11 @@
         const context = canvasElement.getContext('2d');
         if (!context) return;
 
-        // Set canvas dimensions to match video
         canvasElement.width = videoElement.videoWidth;
         canvasElement.height = videoElement.videoHeight;
 
-        // Draw video frame to canvas
         context.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
 
-        // Convert to blob and then to File
         canvasElement.toBlob((blob) => {
             if (blob) {
                 const file = new File([blob], `cover_${Date.now()}.jpg`, { type: 'image/jpeg' });
@@ -98,7 +95,7 @@
                     <X size={20} />
                 </button>
             </div>
-            
+
             <div class="camera-wrapper">
                 <!-- svelte-ignore a11y-media-has-caption -->
                 <video bind:this={videoElement} autoplay playsinline></video>

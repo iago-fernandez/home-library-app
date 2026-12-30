@@ -133,20 +133,20 @@
     .modal-header h2 {
         margin: 0; font-size: 18px; font-weight: 600; color: var(--text-main);
     }
-    .close-btn { 
-        background: none; border: none; cursor: pointer; color: var(--text-muted); 
+    .close-btn {
+        background: none; border: none; cursor: pointer; color: var(--text-muted);
         padding: 4px; border-radius: 6px; transition: background 0.2s;
     }
     .close-btn:hover { background: rgba(0,0,0,0.05); color: var(--text-main); }
-    
-    .modal-body { 
+
+    .modal-body {
         padding: 24px;
         flex: 1;
         display: flex;
         flex-direction: column;
         overflow-y: hidden;
     }
-    
+
     .description {
         margin: 0 0 16px 0; font-size: 14px; color: var(--text-main);
         flex-shrink: 0;
@@ -180,13 +180,13 @@
     .lib-name {
         font-weight: 500; text-align: center; word-break: break-word; font-size: 14px;
     }
-    .lib-card:hover { 
-        border-color: var(--primary-color); 
+    .lib-card:hover {
+        border-color: var(--primary-color);
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     }
     .lib-card.active {
-        border-color: var(--primary-color); 
+        border-color: var(--primary-color);
         background: color-mix(in srgb, var(--primary-color) 10%, transparent);
         color: var(--primary-color);
         transform: scale(1.02);
@@ -197,14 +197,14 @@
         display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px;
         border-top: 1px solid var(--border-color, #eee); background: var(--bg-color);
     }
-    .btn-cancel { 
-        background: none; border: 1px solid var(--border-color); padding: 8px 16px; 
+    .btn-cancel {
+        background: none; border: 1px solid var(--border-color); padding: 8px 16px;
         border-radius: 4px; color: var(--text-main); cursor: pointer; font-size: 14px;
         transition: all 0.2s;
     }
     .btn-cancel:hover { background: rgba(0,0,0,0.05); }
-    .btn-primary { 
-        background: var(--primary-color); color: white; border: none; padding: 8px 16px; 
+    .btn-primary {
+        background: var(--primary-color); color: white; border: none; padding: 8px 16px;
         border-radius: 4px; cursor: pointer; font-size: 14px; transition: all 0.2s;
     }
     .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }

@@ -11,12 +11,12 @@
     --border-color: #E2E8F0; /* Slate 200 */
     --accent-color: #BAE6FD; /* Sky 200 for accents */
     --danger-color: #EF4444; /* Red 500 */
-    
+
     /* Global Input/Focus Variables */
     --focus-ring: color-mix(in srgb, var(--primary-color) 20%, transparent);
     --input-border: #CBD5E1;
     --input-focus: var(--primary-color);
-    
+
     /* Interactive variables */
     --button-bg: var(--panel-bg);
     --button-hover: var(--bg-color);
@@ -95,7 +95,7 @@ input[type="checkbox"], input[type="radio"] {
     .hidden-mobile {
         display: none !important;
     }
-    
+
     html, body {
         overscroll-behavior-y: none;
         font-size: 16px;
@@ -118,7 +118,7 @@ input[type="checkbox"], input[type="radio"] {
         overflow: hidden !important;
         background-color: var(--panel-bg);
     }
-    
+
     .modal-container:not(.compact-modal) .modal-header,
     .modal-content:not(.compact-modal) .modal-header {
         position: sticky;
@@ -127,7 +127,7 @@ input[type="checkbox"], input[type="radio"] {
         flex-shrink: 0;
         background-color: var(--panel-bg);
     }
-    
+
     .modal-container:not(.compact-modal) .modal-body,
     .modal-content:not(.compact-modal) .modal-body {
         flex: 1;
@@ -135,7 +135,7 @@ input[type="checkbox"], input[type="radio"] {
         -webkit-overflow-scrolling: touch;
         padding-bottom: 24px;
     }
-    
+
     .modal-container:not(.compact-modal) .modal-footer,
     .modal-content:not(.compact-modal) .modal-footer {
         position: sticky;

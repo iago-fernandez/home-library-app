@@ -36,16 +36,16 @@
   let batchEditFormRef: BatchEditForm | null = null;
 
   let isResizingPanel = false;
-  
+
   function startPanelResize(e: MouseEvent | TouchEvent) {
     isResizingPanel = true;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   }
-  
+
   function onWindowMouseMove(e: MouseEvent | TouchEvent) {
     if (!isResizingPanel) return;
-    
+
     let clientX = 0;
     if (e instanceof MouseEvent) {
         clientX = e.clientX;
@@ -54,16 +54,15 @@
     } else {
         return;
     }
-    
+
     // Panel is on the right. Width = window.innerWidth - clientX
     const newWidth = window.innerWidth - clientX;
-    
-    // Constraints (e.g., min 250, max 800)
+
     if (newWidth >= 450 && newWidth < Math.min(800, window.innerWidth - 100)) {
         sidePanelWidth.set(newWidth);
     }
   }
-  
+
   function onWindowMouseUp() {
     if (isResizingPanel) {
         isResizingPanel = false;
@@ -106,7 +105,7 @@
   $: availableFields = availableColumns.map(col => {
       let type: FieldType = 'text';
       let inputType: InputHTMLType = 'text';
-      
+
       const numFields = [
           'catalog_number',
           'page_count',
@@ -125,7 +124,7 @@
       const yearFields = ['publish_date', 'original_publish_date'];
       const dateFields = ['purchase_date', 'date_started', 'date_finished', 'loan_date', 'expected_return_date', 'created_at', 'updated_at'];
       const boolFields = ['is_first_edition', 'is_loaned'];
-      
+
       if (numFields.includes(col.id)) {
           type = 'numeric';
           inputType = 'number';
@@ -168,7 +167,7 @@
     void handleSelectionChangeWhileEditing($selectedId);
   }
 
-  
+
 
 
   let isPanelAnimating = false;
@@ -214,13 +213,13 @@
     if (!target.closest('.menu-container') && !target.closest('.mobile-menu-panel') && !target.closest('.mobile-menu-btn')) {
       closeMenus();
     }
-    
+
     if ($selectedIds.length > 0) {
         const isOutsideGrid = !target.closest('.table-wrapper') && !target.closest('.mosaic-wrapper');
-        
+
         const isModal = !!(target.closest('.modal-overlay') || target.closest('.modal-backdrop') || target.closest('.cover-lightbox-backdrop'));
         const isEditPanel = (activePanel === 'editBook' || activePanel === 'batchEdit') && !!target.closest('.side-panel');
-        
+
         const inBar = !!(target.closest('.top-bar') || target.closest('.toolbar') || target.closest('.side-panel') || target.closest('.mobile-selection-bar'));
         const isInteractive = !!(target.closest('button') || target.closest('.dropdown-menu') || target.closest('input') || target.closest('select') || target.closest('textarea') || target.closest('label') || target.closest('a'));
         const isProtectedBarClick = inBar && isInteractive;
@@ -357,10 +356,10 @@
 
   async function handleBatchDeleteClick() {
     if (!$canEditActiveLibrary || $selectedIds.length === 0) return;
-    
+
     const count = $selectedIds.length;
-    const msg = count === 1 
-      ? $t.actions.confirmDelete 
+    const msg = count === 1
+      ? $t.actions.confirmDelete
       : `${count} ${$t.actions.confirmBatchDelete}`;
 
     if (await dialogStore.confirm({
@@ -816,7 +815,7 @@
     <div class="top-bar-spacer hidden-mobile"></div>
     <div class="library-switcher">
         {#if $libraryStore.libraries.length > 0}
-            <DropdownSelect 
+            <DropdownSelect
                 options={$libraryStore.libraries.map(l => ({
                     value: l.id,
                     label: l.role !== 'owner' ? `${l.name} (${l.owner_username})` : l.name
@@ -968,7 +967,7 @@
             <button type="button" class="btn-exit-mode" on:click={bookStore.toggleMultiSelectMode}>{$t.actions.exit}</button>
           </div>
         {/if}
-        
+
         {#if $canEditActiveLibrary && activePanel === 'actions' && $selectedIds.length === 0 && !$localSearchActive}
           <button class="fab hidden-desktop" on:click={handleAddBookClick} aria-label={$t.actions.addBook}>
             <Plus size={24} strokeWidth={2} />
@@ -1653,7 +1652,7 @@
     padding: 12px 0;
   }
 
-  
+
   .side-panel.is-resizing {
     transition: none !important;
   }
@@ -1727,7 +1726,7 @@
     transform: translateY(-1px);
     box-shadow: 0 4px 6px color-mix(in srgb, var(--primary-color) 40%, transparent);
   }
-  
+
   .icon-btn.primary:active {
     transform: scale(0.95);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--primary-color) 50%, transparent);

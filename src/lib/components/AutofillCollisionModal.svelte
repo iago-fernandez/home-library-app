@@ -318,7 +318,7 @@
                     <X size={20} />
                 </button>
             </div>
-            
+
             <div class="modal-body">
                 <p class="description">{mode === 'review' ? $t.form.autofillReviewDesc : $t.form.autofillConflictsDesc}</p>
                 <div class="table-container">

@@ -125,7 +125,7 @@
         const [removed] = newCols.splice(draggedIndex, 1);
         newCols.splice(targetIndex, 0, removed);
         columnsToExport = newCols;
-        
+
         draggedIndex = null;
     }
 </script>
@@ -357,7 +357,7 @@
         align-items: center;
         border-radius: 8px;
     }
-    
+
     .pdf-warning :global(svg) {
         color: #D97706; /* Amber 600 */
         flex-shrink: 0;
@@ -373,7 +373,7 @@
         border-color: #FCA5A5; /* Red 300 */
         color: #991B1B; /* Red 800 */
     }
-    
+
     .pdf-warning.critical :global(svg) {
         color: #DC2626; /* Red 600 */
     }

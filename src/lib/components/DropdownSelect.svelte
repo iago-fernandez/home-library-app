@@ -79,7 +79,7 @@
             searchString += event.key.toLowerCase();
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => searchString = '', 500);
-            
+
             const matchIndex = options.findIndex(o => o.label.toLowerCase().startsWith(searchString));
             if (matchIndex >= 0) {
                 focusedIndex = matchIndex;
@@ -246,7 +246,7 @@
         background-color: var(--primary-color);
         color: white;
     }
-    
+
     .select-option.focused:not(.selected) {
         background-color: var(--bg-color);
         outline: 1px solid var(--primary-color);
